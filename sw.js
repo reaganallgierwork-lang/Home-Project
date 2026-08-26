@@ -10,7 +10,7 @@
    every phone to throw away the old copy and pull the new one.
    ========================================================================== */
 
-const CACHE = 'ascent-v26';
+const CACHE = 'ascent-v27';
 
 const FILES = [
   './',
@@ -33,6 +33,7 @@ const FILES = [
   './js/metrics-weight.js',
   './js/metrics-nutrition.js',
   './js/nutrition.js',
+  './js/cycle.js',
   './js/chart.js',
   './js/analyze.js',
   './js/workouts.js',

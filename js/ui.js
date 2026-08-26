@@ -29,6 +29,7 @@ import './metrics-weight.js';          // registers the body-weight metric sourc
 import { renderWeight, openBodyEntrySheet, openPhotoViewer, showNutritionSection } from './weight.js';
 import './metrics-nutrition.js';       // registers the nutrition metric source
 import { openFoodEntrySheet, openDayMealsSheet } from './nutrition.js';
+import { openEntry as openCycleEntry } from './cycle.js';
 import { icon, PICKER_ICONS, hasIcon } from './icons.js';
 import { openSheet as modal } from './sheet.js';
 import { el, esc, toast } from './dom.js';
@@ -40,6 +41,8 @@ const $ = (sel, root = document) => root.querySelector(sel);
 let viewDay = store.todayKey();
 let viewMonth = store.monthOf(store.todayKey());
 let current = 'today';
+let footerTapCount = 0;
+let footerTapTimer = null;
 let R = null; // the latest computed result
 
 const round = (n) => Math.round(n);
@@ -1089,7 +1092,8 @@ function openSettings() {
     <input type="file" id="importFile" accept="application/json" hidden>
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
-    <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>`;
+    <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
+    <div class="app-footer" id="appFooter">Ascent · v1.0</div>`;
 
   const close = modal(body);
 
@@ -1157,6 +1161,22 @@ function openSettings() {
     refresh();
   };
   el('closeSettings').onclick = close;
+
+  /* The footer looks like ordinary app-version chrome because that's all it
+     is, unless you know to tap it several times fast — the same
+     hidden-in-plain-sight pattern Android's build-number tap uses. Six taps
+     inside 2.5s opens the private tracker's own passcode gate; anything
+     slower just resets the count, so an idle tap or two does nothing. */
+  el('appFooter').onclick = () => {
+    footerTapCount += 1;
+    clearTimeout(footerTapTimer);
+    footerTapTimer = setTimeout(() => { footerTapCount = 0; }, 2500);
+    if (footerTapCount >= 6) {
+      footerTapCount = 0;
+      close();
+      openCycleEntry();
+    }
+  };
 }
 
 /** Add or edit one habit. */

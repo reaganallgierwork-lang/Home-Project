@@ -145,6 +145,13 @@ function freshState() {
        the same relationship templates has to sessions in workouts.js. */
     nutritionLog: {},
     meals: [],
+
+    /* An opaque, encrypted blob — see cycle.js. Nothing in this file ever
+       reads or writes what's inside it; it is only ever handed whole to
+       crypto.subtle by the one module that holds the passcode used to
+       decrypt it. Safe to include in a backup export as-is: it travels as
+       ciphertext, not as data. */
+    cycleVault: null,
   };
 }
 
@@ -204,6 +211,31 @@ const nOr = (v, fallback) => (Number.isFinite(+v) && v !== '' && v !== null ? +v
     null if absent/garbage — negative food isn't a thing. */
 const nOrPositive = (v) => (nOr(v, null) === null ? null : Math.max(0, +v));
 
+/* Base64 (and base64url, for the WebAuthn credential id) — never anything
+   else. This is the one field in the whole save file that is deliberately
+   never decoded or interpreted here: it is opaque ciphertext, owned entirely
+   by cycle.js, which is the only module that ever holds the passcode needed
+   to make sense of it. The charset check exists only so a hostile backup
+   can't plant something that isn't even well-formed base64 in a field that
+   later gets fed to crypto.subtle. */
+const B64_RE = /^[A-Za-z0-9+/_-]+=*$/;
+function sanitizeCycleVault(v) {
+  if (!v || typeof v !== 'object') return null;
+  const salt = str(v.salt, '', 64);
+  const iv = str(v.iv, '', 64);
+  const ciphertext = str(v.ciphertext, '', 200_000);
+  if (!salt || !iv || !ciphertext) return null;
+  if (![salt, iv, ciphertext].every((x) => B64_RE.test(x))) return null;
+  return {
+    salt,
+    iv,
+    ciphertext,
+    iterations: Math.max(100_000, Math.min(2_000_000, nOr(v.iterations, 300_000))),
+    webauthnId: v.webauthnId ? str(v.webauthnId, '', 512) : null,
+    updatedAt: Number.isFinite(+v.updatedAt) ? +v.updatedAt : Date.now(),
+  };
+}
+
 /** Fill in anything a older/partial save is missing, so upgrades never crash. */
 function normalise(raw) {
   const base = freshState();
@@ -232,6 +264,7 @@ function normalise(raw) {
     bodyLog: raw.bodyLog && typeof raw.bodyLog === 'object' ? raw.bodyLog : {},
     nutritionLog: raw.nutritionLog && typeof raw.nutritionLog === 'object' ? raw.nutritionLog : {},
     meals: Array.isArray(raw.meals) ? raw.meals : [],
+    cycleVault: sanitizeCycleVault(raw.cycleVault),
   };
 
   /* Sanitise every entry rather than trusting the file — a hand-edited or
@@ -863,6 +896,23 @@ export function saveMeal(partial) {
 
 export function deleteMeal(id) {
   update((s) => { s.meals = s.meals.filter((m) => m.id !== id); });
+}
+
+/* ---------- the encrypted vault (see cycle.js) ----------
+   Thin plumbing only. This file has no idea what's inside the blob, on
+   purpose — encryption, decryption and the passcode itself live entirely in
+   cycle.js, the one module that ever needs them. */
+
+export function getCycleVault() {
+  return get().cycleVault;
+}
+
+export function setCycleVault(vault) {
+  update((s) => { s.cycleVault = vault; });
+}
+
+export function clearCycleVault() {
+  update((s) => { s.cycleVault = null; });
 }
 
 /* ---------- backup ---------- */
