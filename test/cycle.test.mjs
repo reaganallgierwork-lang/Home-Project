@@ -91,27 +91,44 @@ console.log('\n4. Phase math: no data logged yet');
   ok('reports unknown rather than guessing with nothing logged', p.known === false);
 }
 
-console.log('\n5. Phase math: a textbook 28-day cycle, freshly logged');
+console.log('\n5. Phase math: a textbook 28-day cycle, freshly logged, matches PHASE_TABLE directly');
 {
   const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'] };
   const day1 = cycle.computePhase(data, '2026-08-01');
-  ok('day 1 is menstrual', day1.phase === 'menstrual');
+  ok('day 1 lands in the Early Menstruation row', day1.row.label === 'Early Menstruation');
   ok('confidence is low with only one cycle logged', day1.confidence === 'low');
 
-  // ovulation = cycleLen(28) - luteal(14) = day 14; fertile window day 9-15,
-  // so day 7 (past the 5-day period, before the fertile window opens) is
-  // the one clean follicular-only day in a 28-day cycle.
   const day7 = cycle.computePhase(data, '2026-08-07');
-  ok('day 7 (past the period, before the fertile window) is follicular', day7.phase === 'follicular');
+  ok('day 7 lands in Early Follicular', day7.row.label === 'Early Follicular');
 
   const day14 = cycle.computePhase(data, '2026-08-14');
-  ok('the estimated ovulation day falls inside the fertile window', day14.phase === 'fertile');
+  ok('day 14 lands in the Ovulatory Peak', day14.row.label === 'Ovulatory Peak');
+  ok('and carries the table\'s own 9-10 value label', day14.row.valueLabel === '9–10');
 
-  const day25 = cycle.computePhase(data, '2026-08-25');
-  ok('day 25 (cycleLen-5 through end) is late luteal', day25.phase === 'lateLuteal');
+  const day20 = cycle.computePhase(data, '2026-08-20');
+  ok('day 20 lands in Mid Luteal', day20.row.label === 'Mid Luteal');
 
-  const day18 = cycle.computePhase(data, '2026-08-18');
-  ok('a day that is neither near ovulation nor near the next period is plain luteal', day18.phase === 'luteal');
+  const day27 = cycle.computePhase(data, '2026-08-27');
+  ok('day 27 lands in End of Luteal (Peak PMS)', day27.row.label === 'End of Luteal (Peak PMS)');
+}
+
+console.log('\n5b. Phase math: no gaps in PHASE_TABLE day coverage on the reference 28-day cycle');
+{
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'] };
+  const rows = Array.from({ length: 28 }, (_, i) => cycle.computePhase(data, store.addDays('2026-08-01', i)).row.label);
+  ok('every day 1-28 resolves to a real PHASE_TABLE row, no gaps', rows.every((r) => typeof r === 'string' && r.length > 0));
+}
+
+console.log('\n5c. Phase math: a longer real cycle still fits the standard table by position, not by raw day number');
+{
+  // A 35-day cycle: day 14 (40% through) should land in the same RELATIVE
+  // spot as 40% through 28 days (day ~11.2 -> Mid Follicular), not literally
+  // wherever "day 14" sits in the fixed 28-day table (which would wrongly
+  // still say Ovulatory Peak).
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-07-01'], avgCycleLength: 35 };
+  const day14 = cycle.computePhase(data, '2026-07-14');
+  ok('day 14 of a 35-day cycle is scaled down to an earlier standard-table row, not taken literally',
+    day14.row.label !== 'Ovulatory Peak');
 }
 
 console.log('\n6. Phase math: running long is flagged, not silently ignored');
@@ -145,24 +162,34 @@ console.log('\n8. Rolling average ignores an obviously bad gap (e.g. a duplicate
   ok('a zero-length gap from a duplicate entry does not corrupt the average', data.avgCycleLength === 28);
 }
 
-console.log('\n9. The receptivity curve: shape sanity on a textbook 28-day cycle');
+console.log('\n9. The curve: shape sanity on a textbook 28-day cycle, on the table\'s own 1-10 scale');
 {
-  const v = (day) => cycle.curveValueAt(day, 28, 5, 14);
-  ok('day 1 (period) is low', v(1) < 40);
-  ok('day 27 (late luteal / PMS window) is the lowest point', v(27) < v(1));
-  ok('around ovulation (day 14 in this cycle) is the highest point', v(14) > v(7) && v(14) > v(21));
-  ok('every sampled value stays within the 0-100 index', [0, 3, 7, 10, 14, 18, 21, 25, 28].every((d) => v(d) >= 0 && v(d) <= 100));
+  const v = (day) => cycle.curveValueAt(day, 28);
+  ok('day 1 (period) is low', v(1) < 4);
+  ok('day 27 (late luteal / PMS window) is at or near the lowest point', v(27) <= v(1) + 0.5);
+  ok('around ovulation (day 13-14 in this cycle) is the highest point', v(13.5) > v(7) && v(13.5) > v(20));
+  ok('every sampled value stays within the table\'s 1-10 scale', [0, 3, 7, 10, 14, 18, 21, 25, 28].every((d) => v(d) >= 1 && v(d) <= 10));
 }
 
-console.log('\n10. The receptivity curve: does not break on unusual settings');
+console.log('\n10. The curve: fitting a real cycle length onto the standard 28-day table does not break');
 {
-  const days = Array.from({ length: 31 }, (_, i) => i);
-  const shortCycleVals = days.map((d) => cycle.curveValueAt(d, 21, 7, 14));
-  const longLutealVals = days.map((d) => cycle.curveValueAt(d, 30, 3, 19));
-  ok('a short cycle with a long period stays finite and in range at every sampled day',
-    shortCycleVals.every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
-  ok('a long luteal phase relative to cycle length stays finite and in range at every sampled day',
-    longLutealVals.every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
+  const days = Array.from({ length: 40 }, (_, i) => i);
+  const shortCycleVals = days.map((d) => cycle.curveValueAt(d, 21));
+  const longCycleVals = days.map((d) => cycle.curveValueAt(d, 40));
+  ok('a short (21-day) cycle stays finite and in the table\'s 1-10 range at every sampled day',
+    shortCycleVals.every((v) => Number.isFinite(v) && v >= 1 && v <= 10));
+  ok('a long (40-day) cycle stays finite and in the table\'s 1-10 range at every sampled day',
+    longCycleVals.every((v) => Number.isFinite(v) && v >= 1 && v <= 10));
+}
+
+console.log('\n11. PHASE_TABLE and KEY_TAKEAWAYS are exported and well-formed, for the "see all phases" reference sheet');
+{
+  ok('PHASE_TABLE has all 10 rows', cycle.PHASE_TABLE.length === 10);
+  ok('every row has a label, a value label and a description', cycle.PHASE_TABLE.every((r) => r.label && r.valueLabel && r.desc));
+  ok('rows are in ascending, non-overlapping day order', cycle.PHASE_TABLE.every((r, i) => i === 0 || r.from > cycle.PHASE_TABLE[i - 1].to));
+  ok('the table starts at day 1 and ends at day 28', cycle.PHASE_TABLE[0].from === 1 && cycle.PHASE_TABLE[cycle.PHASE_TABLE.length - 1].to === 28);
+  ok('KEY_TAKEAWAYS has all 3 entries', cycle.KEY_TAKEAWAYS.length === 3);
+  ok('every takeaway has a title and text', cycle.KEY_TAKEAWAYS.every((k) => k.title && k.text));
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
