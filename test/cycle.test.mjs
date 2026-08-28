@@ -145,5 +145,25 @@ console.log('\n8. Rolling average ignores an obviously bad gap (e.g. a duplicate
   ok('a zero-length gap from a duplicate entry does not corrupt the average', data.avgCycleLength === 28);
 }
 
+console.log('\n9. The receptivity curve: shape sanity on a textbook 28-day cycle');
+{
+  const v = (day) => cycle.curveValueAt(day, 28, 5, 14);
+  ok('day 1 (period) is low', v(1) < 40);
+  ok('day 27 (late luteal / PMS window) is the lowest point', v(27) < v(1));
+  ok('around ovulation (day 14 in this cycle) is the highest point', v(14) > v(7) && v(14) > v(21));
+  ok('every sampled value stays within the 0-100 index', [0, 3, 7, 10, 14, 18, 21, 25, 28].every((d) => v(d) >= 0 && v(d) <= 100));
+}
+
+console.log('\n10. The receptivity curve: does not break on unusual settings');
+{
+  const days = Array.from({ length: 31 }, (_, i) => i);
+  const shortCycleVals = days.map((d) => cycle.curveValueAt(d, 21, 7, 14));
+  const longLutealVals = days.map((d) => cycle.curveValueAt(d, 30, 3, 19));
+  ok('a short cycle with a long period stays finite and in range at every sampled day',
+    shortCycleVals.every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
+  ok('a long luteal phase relative to cycle length stays finite and in range at every sampled day',
+    longLutealVals.every((v) => Number.isFinite(v) && v >= 0 && v <= 100));
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

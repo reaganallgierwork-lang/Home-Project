@@ -269,6 +269,99 @@ export function computePhase(data, today = store.todayKey()) {
 }
 
 /* ============================================================================
+   THE CURVE — a visual shorthand for the same phase math above, not a
+   separate claim. It exists because "day 21, luteal" doesn't land the same
+   way a shape does, and the shape is genuinely useful for the thing this
+   whole feature is for: a glance that says "more brakes" or "more
+   accelerator" right now, all else equal.
+   ----------------------------------------------------------------------------
+   This traces the population-level HORMONAL pattern behind desire across a
+   typical cycle — estrogen rising into ovulation, progesterone dominating
+   and easing off through the luteal phase — not a measurement of her, and
+   not a claim that hormones are the only thing that matters (they obviously
+   aren't; mood, stress, how the day went, and simply wanting to or not
+   outweigh any curve on any given night). It is context, not a forecast of
+   her. The axis is deliberately unlabeled with numbers for exactly that
+   reason — a precise-looking number invites a precision this doesn't have.
+   ========================================================================== */
+
+/** Hand-placed anchor points (cycle day -> a 0-100 "brakes...accelerator"
+    index) sketching that shape: low during the period, climbing through the
+    follicular phase, peaking around ovulation, easing down through the
+    luteal phase, lowest in the late-luteal/PMS window, then back to low as
+    the next period starts. Clamped to strictly ascending days so unusual
+    period/luteal-length settings can't invert or collapse the curve. */
+function curveAnchors(cycleLen, periodLen, lutealLen) {
+  const ovulationDay = Math.max(periodLen + 1, cycleLen - lutealLen);
+  const raw = [
+    [0, 24],
+    [periodLen, 32],
+    [ovulationDay - 5, 55],
+    [ovulationDay, 92],
+    [ovulationDay + 3, 60],
+    [cycleLen - 6, 40],
+    [cycleLen - 2, 18],
+    [cycleLen, 24],
+  ];
+  let prevDay = -1;
+  return raw.map(([day, value]) => {
+    const clamped = Math.max(prevDay + 1, Math.min(cycleLen, day));
+    prevDay = clamped;
+    return { day: clamped, value };
+  });
+}
+
+const smoothstep = (t) => t * t * (3 - 2 * t);
+
+/** Samples the curve at any point (including fractional days), easing
+    between whichever two anchors it falls between. */
+export function curveValueAt(day, cycleLen, periodLen, lutealLen) {
+  const anchors = curveAnchors(cycleLen, periodLen, lutealLen);
+  const d = Math.max(0, Math.min(cycleLen, day));
+  for (let i = 0; i < anchors.length - 1; i += 1) {
+    const a = anchors[i];
+    const b = anchors[i + 1];
+    if (d >= a.day && d <= b.day) {
+      const t = b.day === a.day ? 0 : (d - a.day) / (b.day - a.day);
+      return a.value + (b.value - a.value) * smoothstep(t);
+    }
+  }
+  return anchors[anchors.length - 1].value;
+}
+
+/** The SVG itself — a smooth sampled path plus a marker at today's spot on
+    it. Self-contained (no dependency on chart.js): that module's contract is
+    real logged per-day series aligned by date, and this is neither — it's
+    one hand-shaped illustrative curve, closer to an icon than a chart. */
+function curveSvg(p, data) {
+  const w = 280;
+  const h = 74;
+  const pad = 4;
+  const steps = 48;
+  const pts = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const day = (i / steps) * p.cycleLen;
+    const v = curveValueAt(day, p.cycleLen, data.avgPeriodLength, data.lutealLength);
+    const x = pad + (i / steps) * (w - pad * 2);
+    const y = pad + (1 - v / 100) * (h - pad * 2);
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+  const markerDay = Math.max(0, Math.min(p.cycleLen, p.cycleDay - 1));
+  const markerV = curveValueAt(markerDay, p.cycleLen, data.avgPeriodLength, data.lutealLength);
+  const mx = pad + (markerDay / p.cycleLen) * (w - pad * 2);
+  const my = pad + (1 - markerV / 100) * (h - pad * 2);
+
+  return `
+    <svg class="cycle-curve" viewBox="0 0 ${w} ${h + 16}" preserveAspectRatio="none" role="img" aria-label="Illustrative hormonal tendency across the cycle, today marked">
+      <polyline points="${pts.join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="${mx.toFixed(1)}" y1="${pad}" x2="${mx.toFixed(1)}" y2="${h - pad}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2,3"/>
+      <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.5" fill="var(--text)"/>
+      <text x="${pad}" y="${h + 13}" class="cycle-curve-label">Brakes</text>
+      <text x="${w - pad}" y="${h + 13}" class="cycle-curve-label" text-anchor="end">Accelerator</text>
+    </svg>`;
+}
+
+/* ============================================================================
    SESSION — the unlocked, in-memory-only state. Nothing here ever reaches
    localStorage; store.setCycleVault() only ever receives the re-encrypted
    ciphertext, never this.
@@ -333,6 +426,8 @@ function phaseCardHtml(data) {
   return `
     <div class="cycle-card">
       <div class="cycle-day">Day ${p.cycleDay} of ~${p.cycleLen} (estimate)</div>
+      ${curveSvg(p, data)}
+      <div class="cycle-curve-caption">A typical hormonal pattern, not a prediction of her — mood, stress, and simply wanting to (or not) matter far more on any given night.</div>
       <div class="cycle-phase">${icon(PHASE_ICON, 15)} ${esc(copy.label)}</div>
       ${copy.note ? `<div class="cycle-note">${esc(copy.note)}</div>` : ''}
       ${overdueNote}
