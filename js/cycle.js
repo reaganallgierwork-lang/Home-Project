@@ -207,46 +207,65 @@ export function recomputeCycleLength(data) {
     everyone's cycle actually runs exactly 28 days. */
 export const PHASE_TABLE = [
   {
-    from: 1, to: 3, label: 'Early Menstruation', valueLabel: '1–2',
+    from: 1, to: 3, label: 'Early Menstruation', valueLabel: '1–2', value: 1.5, cat: 'menstrual',
     desc: 'System Bottomed Out: Estrogen, progesterone, and testosterone are at their absolute lowest. Uterine contractions (cramps) and prostaglandin release cause localized inflammation and fatigue. The body’s sole focus is shedding the uterine lining.',
   },
   {
-    from: 4, to: 5, label: 'Late Menstruation', valueLabel: '3',
+    from: 4, to: 5, label: 'Late Menstruation', valueLabel: '3', value: 3, cat: 'menstrual',
     desc: 'The Baseline Reset: Bleeding tapers off. Estrogen begins a microscopic upward tilt. The physical discomfort of cramps fades, returning the body to a neutral, albeit low-energy, resting state.',
   },
   {
-    from: 6, to: 8, label: 'Early Follicular', valueLabel: '4–5',
+    from: 6, to: 8, label: 'Early Follicular', valueLabel: '4–5', value: 4.5, cat: 'follicular',
     desc: 'The Engine Warms Up: The brain signals the ovaries to start developing new eggs. Estrogen climbs steadily, boosting serotonin. Pelvic blood flow increases slightly. Energy and mood brighten, and receptivity to touch returns to a healthy baseline.',
   },
   {
-    from: 9, to: 11, label: 'Mid Follicular', valueLabel: '6–7',
+    from: 9, to: 11, label: 'Mid Follicular', valueLabel: '6–7', value: 6.5, cat: 'follicular',
     desc: 'The Dopamine Ramp: Estrogen crosses a threshold that heavily upregulates dopamine (the motivation/reward neurotransmitter). Natural lubrication increases. The brain is actively seeking connection and dopamine-driven rewards.',
   },
   {
-    from: 12, to: 12, label: 'Late Follicular', valueLabel: '8',
+    from: 12, to: 12, label: 'Late Follicular', valueLabel: '8', value: 8, cat: 'follicular',
     desc: 'The Fertile Window Opens: Estrogen approaches its monthly peak. The body is biologically priming for reproduction. Spontaneous fantasies, high energy, and high physical responsiveness are common.',
   },
   {
-    from: 13, to: 14, label: 'Ovulatory Peak', valueLabel: '9–10',
+    from: 13, to: 14, label: 'Ovulatory Peak', valueLabel: '9–10', value: 9.5, cat: 'ovulatory',
     desc: 'Maximum Biological Drive: The egg is released. A surge of Luteinizing Hormone (LH) triggers a distinct Testosterone spike alongside peak estrogen. This is the evolutionary bullseye. Spontaneous desire, tactile sensitivity, and initiation are at their absolute maximum.',
   },
   {
-    from: 15, to: 16, label: 'Early Luteal', valueLabel: '6–7',
+    from: 15, to: 16, label: 'Early Luteal', valueLabel: '6–7', value: 6.5, cat: 'luteal',
     desc: 'The Drop-Off: The egg is gone. Estrogen drops sharply in 48 hours, and progesterone (the "pregnancy hormone") begins to rise. The intense, aggressive drive of ovulation fades quickly, though residual warmth and connection remain.',
   },
   {
-    from: 17, to: 22, label: 'Mid Luteal', valueLabel: '4',
+    from: 17, to: 22, label: 'Mid Luteal', valueLabel: '4', value: 4, cat: 'luteal',
     desc: 'The Progesterone Brakes: Progesterone takes total dominance. This hormone acts as a central nervous system depressant—it sedates, promotes sleep, and triggers "nesting" behaviors. Spontaneous libido flatlines. Intimacy here relies almost entirely on responsive desire (cuddling, back rubs, low-stress environments).',
   },
   {
-    from: 23, to: 25, label: 'Late Luteal (Early PMS)', valueLabel: '2–3',
+    from: 23, to: 25, label: 'Late Luteal (Early PMS)', valueLabel: '2–3', value: 2.5, cat: 'pms',
     desc: 'The Crash Begins: Both estrogen and progesterone begin their steep dive. Serotonin drops. The brain’s stress-buffering capacity shrinks. Fatigue and physical symptoms (bloating, breast tenderness) make the body feel physically unappealing and protective.',
   },
   {
-    from: 26, to: 28, label: 'End of Luteal (Peak PMS)', valueLabel: '1',
+    from: 26, to: 28, label: 'End of Luteal (Peak PMS)', valueLabel: '1', value: 1, cat: 'pms',
     desc: 'System Lockdown: The hormonal free-fall hits terminal velocity. Cortisol reactivity is at its highest. Sensory inputs (noise, touch, demands) are often perceived as threats or overwhelming chores. The biological brakes are clamped down aggressively; overt sexual initiation here is frequently perceived as an annoying demand rather than a bid for connection.',
   },
 ];
+
+/** One small glyph per broad category (not per row — ten distinct shapes in
+    a calendar cell the size of a fingertip would be noise, not signal).
+    Every icon here already exists in the app's set for other habits, reused
+    rather than adding new ones. */
+const CATEGORY_ICON = {
+  menstrual: 'droplet',
+  follicular: 'leaf',
+  ovulatory: 'star',
+  luteal: 'moon',
+  pms: 'zap',
+};
+const CATEGORY_LABEL = {
+  menstrual: 'Menstrual',
+  follicular: 'Follicular',
+  ovulatory: 'Ovulatory',
+  luteal: 'Luteal',
+  pms: 'PMS',
+};
 
 export const KEY_TAKEAWAYS = [
   {
@@ -279,6 +298,49 @@ function phaseTableRowFor(cycleDay, cycleLen) {
      cycle length), so a plain d <= r.to would leave gaps between rows for
      any value that isn't a whole number. */
   return PHASE_TABLE.find((r) => d >= r.from && d < r.to + 1) || PHASE_TABLE[PHASE_TABLE.length - 1];
+}
+
+/** Finds which cycle a given date falls into, real or projected — the one
+    piece of math the calendar needs that the day-by-day card doesn't. For a
+    date inside her logged history, that's simply the most recent real
+    period start on or before it. For a date after her last logged start
+    (including every future date), it's that start projected forward in
+    whole cycleLen-sized steps. A gap between two logged starts bigger than
+    one typical cycle (a cycle she forgot to log) is handled the same way —
+    projected forward from the earlier real start — rather than left blank.
+    Returns null only for a date before any period has ever been logged,
+    where there's nothing at all to extrapolate from. */
+function cycleStartFor(dateKey, periodStarts, cycleLen) {
+  if (!periodStarts.length) return null;
+  const sorted = periodStarts.slice().sort();
+  const dateTime = +store.parseKey(dateKey);
+  if (dateTime < +store.parseKey(sorted[0])) return null;
+
+  let best = null;
+  sorted.forEach((s) => {
+    if (+store.parseKey(s) > dateTime) return;
+    let cursor = s;
+    let guard = 0;
+    while (guard++ < 500) {
+      const next = store.addDays(cursor, cycleLen);
+      if (+store.parseKey(next) > dateTime) break;
+      cursor = next;
+    }
+    if (best === null || +store.parseKey(cursor) > +store.parseKey(best)) best = cursor;
+  });
+  return best;
+}
+
+/** The calendar's per-day lookup: which PHASE_TABLE row a given date falls
+    into, real or projected, or null before any history exists to project
+    from. Exported standalone (the day-by-day card above uses computePhase
+    instead, anchored to today) so the calendar can be tested without
+    faking the clock. */
+export function rowForDate(dateKey, data) {
+  const start = cycleStartFor(dateKey, data.periodStarts, data.avgCycleLength);
+  if (!start) return null;
+  const cycleDay = Math.round((store.parseKey(dateKey) - store.parseKey(start)) / 86_400_000) + 1;
+  return phaseTableRowFor(cycleDay, data.avgCycleLength);
 }
 
 /** The one function with any "prediction" in it. Deliberately conservative:
@@ -484,6 +546,83 @@ function historyRowsHtml(data) {
       </div>`).join('')}`;
 }
 
+function monthDays(monthKey) {
+  const n = store.daysInMonth(monthKey);
+  const out = [];
+  for (let i = 1; i <= n; i += 1) out.push(`${monthKey}-${String(i).padStart(2, '0')}`);
+  return out;
+}
+function nextMonthKey(k) { const [y, m] = k.split('-').map(Number); const d = new Date(y, m, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function prevMonthKey(k) { const [y, m] = k.split('-').map(Number); const d = new Date(y, m - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+
+/** The calendar: every date in the shown month shaded by how it scores on
+    PHASE_TABLE (deeper gold = higher spontaneous-desire reading) and marked
+    with its category's glyph. Free-scrolling in both directions — future
+    months are genuinely projected forward from her average cycle length
+    (not just greyed out placeholders the way the Log screen's History
+    calendar treats days that haven't happened yet), and past months show
+    her actual logged cycles. Tap any date for the specific reading behind
+    its shade. */
+function openCalendarSheet(data) {
+  let monthKey = store.monthOf(store.todayKey());
+  let selected = null;
+
+  const render = () => {
+    const days = monthDays(monthKey);
+    const firstDow = (store.parseKey(days[0]).getDay() + 6) % 7;
+    const today = store.todayKey();
+
+    const cells = [
+      ...Array(firstDow).fill('<div></div>'),
+      ...days.map((dk) => {
+        const row = rowForDate(dk, data);
+        const bg = row ? `background:rgba(212,175,55,${(0.12 + (row.value / 10) * 0.55).toFixed(2)})` : '';
+        const glyph = row ? `<span class="cyc-ic">${icon(CATEGORY_ICON[row.cat], 10)}</span>` : '';
+        const tip = row ? `${row.label} — ${row.valueLabel}/10` : 'Before any logged history';
+        return `<div class="cell cyc-cell ${dk === today ? 'today' : ''} ${dk === selected ? 'sel' : ''}" style="${bg}"
+                  data-day="${dk}" title="${esc(tip)}"><span class="cyc-daynum">${+dk.slice(8)}</span>${glyph}</div>`;
+      }),
+    ].join('');
+
+    const detail = (() => {
+      if (!selected) return '<div class="hint" style="margin-top:10px">Tap a date to see what it maps to.</div>';
+      const label = esc(store.dayLabel(selected, { weekday: 'long', month: 'long', day: 'numeric' }));
+      const row = rowForDate(selected, data);
+      return row
+        ? `<div class="cycle-note" style="margin-top:10px"><b style="color:var(--text)">${label}</b> — ${esc(row.label)} · ${esc(row.valueLabel)}/10</div>`
+        : `<div class="hint" style="margin-top:10px"><b>${label}</b> — before any logged history, nothing to estimate from.</div>`;
+    })();
+
+    const legend = Object.keys(CATEGORY_ICON).map((cat) => `
+      <span class="cycle-legend-item">${icon(CATEGORY_ICON[cat], 12)} ${esc(CATEGORY_LABEL[cat])}</span>`).join('');
+
+    el('cycleCalPanel').innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:11px">
+        <h3 style="flex:1;margin:0">${esc(store.monthLabel(monthKey))}</h3>
+        <button class="icon-btn" id="cycleCalPrev" aria-label="Previous month">${icon('chevronLeft', 18)}</button>
+        <button class="icon-btn" id="cycleCalNext" aria-label="Next month">${icon('chevronRight', 18)}</button>
+      </div>
+      <div class="cal">
+        ${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<div class="dow">${d}</div>`).join('')}
+        ${cells}
+      </div>
+      ${detail}
+      <div class="cycle-legend">${legend}</div>
+      <div class="hint" style="margin-top:10px">Months past her logged history are estimates, projected forward from her average cycle length — not a guarantee she'll run exactly on schedule.</div>
+      <button class="btn ghost" id="cycleCalClose" style="margin-top:12px">Close</button>`;
+
+    el('cycleCalPrev').onclick = () => { monthKey = prevMonthKey(monthKey); render(); };
+    el('cycleCalNext').onclick = () => { monthKey = nextMonthKey(monthKey); render(); };
+    el('cycleCalClose').onclick = close;
+    document.querySelectorAll('#cycleCalPanel .cyc-cell').forEach((c) => {
+      c.onclick = () => { selected = c.dataset.day; render(); };
+    });
+  };
+
+  const close = sheet('<div id="cycleCalPanel"></div>');
+  render();
+}
+
 /** The main unlocked view. Re-rendered in place after every edit rather than
     reopening the sheet, so it never has to re-derive the key mid-session. */
 function renderMain(close) {
@@ -491,10 +630,13 @@ function renderMain(close) {
   const vault = store.getCycleVault();
   const hasWebauthn = !!vault?.webauthnId;
 
+  const showCalendar = !data.onHormonalBC && data.periodStarts.length > 0;
+
   el('cyclePanel').innerHTML = `
     <h3>Cycle awareness</h3>
     ${phaseCardHtml(data)}
     <button class="btn primary" id="cycleLogStart" style="margin-top:12px">Log period start</button>
+    ${showCalendar ? `<button class="btn" id="cycleCalendarBtn">${icon('calendar', 16)} View calendar</button>` : ''}
     ${historyRowsHtml(data)}
 
     <div class="section-title">Settings</div>
@@ -511,6 +653,7 @@ function renderMain(close) {
     <button class="btn ghost" id="cycleClose" style="margin-top:10px">Close</button>`;
 
   el('cycleLogStart').onclick = () => openLogStartSheet(() => renderMain(close));
+  if (el('cycleCalendarBtn')) el('cycleCalendarBtn').onclick = () => openCalendarSheet(data);
   el('cycleClose').onclick = close;
   el('cycleLockNow').onclick = () => { lock(); close(); };
   if (el('cyclePhaseInfo')) el('cyclePhaseInfo').onclick = () => openPhaseReferenceSheet();

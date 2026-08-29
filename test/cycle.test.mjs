@@ -192,5 +192,48 @@ console.log('\n11. PHASE_TABLE and KEY_TAKEAWAYS are exported and well-formed, f
   ok('every takeaway has a title and text', cycle.KEY_TAKEAWAYS.every((k) => k.title && k.text));
 }
 
+console.log('\n12. The calendar\'s per-date lookup: before any history exists');
+{
+  const data = cycle.defaultData();
+  ok('a date with nothing logged yet resolves to null, not a guess', cycle.rowForDate('2026-08-15', data) === null);
+}
+
+console.log('\n13. The calendar\'s per-date lookup: real logged history (past dates)');
+{
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'], avgCycleLength: 28 };
+  ok('a date before the only logged start is null', cycle.rowForDate('2026-07-30', data) === null);
+  ok('the start date itself is Early Menstruation', cycle.rowForDate('2026-08-01', data).label === 'Early Menstruation');
+  ok('day 14 of that logged cycle is the Ovulatory Peak', cycle.rowForDate('2026-08-14', data).label === 'Ovulatory Peak');
+}
+
+console.log('\n14. The calendar\'s per-date lookup: projects forward past the last logged start');
+{
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'], avgCycleLength: 28 };
+  // The next projected cycle starts Aug 1 + 28 = Aug 29; day 14 of THAT
+  // cycle is 13 days later, i.e. Sep 11.
+  const future = cycle.rowForDate('2026-09-11', data);
+  ok('a future date well past the last logged start still resolves (projected forward)', future !== null);
+  ok('and lands in the Ovulatory Peak, matching day 14 of the projected next cycle', future.label === 'Ovulatory Peak');
+}
+
+console.log('\n15. The calendar\'s per-date lookup: a gap where a cycle was never logged is projected, not left blank');
+{
+  // Two logged starts 56 days apart (two 28-day cycles, one never logged in
+  // between) — a date that falls in the middle of that gap should still
+  // resolve, projected forward from the earlier real start.
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-06-01', '2026-07-27'], avgCycleLength: 28 };
+  const midGap = cycle.rowForDate('2026-06-29', data); // 28 days after the first start
+  ok('a day inside the unlogged gap still resolves to a row', midGap !== null);
+  ok('landing back at Early Menstruation, the start of the projected second cycle', midGap.label === 'Early Menstruation');
+}
+
+console.log('\n16. The calendar\'s per-date lookup: uses whichever real start actually explains the date best');
+{
+  // Once the SECOND real start has passed, dates on/after it should anchor
+  // to that real date rather than the first start's projection.
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-06-01', '2026-07-27'], avgCycleLength: 28 };
+  ok('the second real logged start itself is Early Menstruation', cycle.rowForDate('2026-07-27', data).label === 'Early Menstruation');
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
