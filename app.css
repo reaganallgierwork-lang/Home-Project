@@ -226,9 +226,14 @@ a { color: var(--gold); }
    shape and sizing — but with its own gold-intensity shading and a small
    per-category glyph instead of History's points-based fill and weight dot. */
 .cyc-cell { cursor: pointer; }
+/* A cell with a phase reading sits on a gold-tinted fill, so its number and
+   glyph (both currentColor) need the brighter of the two text tones the
+   base .cal .cell rule chooses between — the same has/no-data distinction
+   History's calendar already draws, just carried over here. */
+.cyc-cell.has { color: var(--text); font-weight: 700; }
 .cyc-cell.sel { border-color: var(--gold); }
 .cyc-daynum { position: relative; z-index: 1; }
-.cyc-ic { position: absolute; top: 2px; right: 2px; opacity: .8; line-height: 0; }
+.cyc-ic { position: absolute; top: 2px; right: 2px; opacity: .9; line-height: 0; }
 .cyc-ic .ic { width: 9px; height: 9px; }
 .cycle-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 10px; }
 .cycle-legend-item { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--faint); }

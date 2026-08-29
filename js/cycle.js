@@ -579,7 +579,7 @@ function openCalendarSheet(data) {
         const bg = row ? `background:rgba(212,175,55,${(0.12 + (row.value / 10) * 0.55).toFixed(2)})` : '';
         const glyph = row ? `<span class="cyc-ic">${icon(CATEGORY_ICON[row.cat], 10)}</span>` : '';
         const tip = row ? `${row.label} — ${row.valueLabel}/10` : 'Before any logged history';
-        return `<div class="cell cyc-cell ${dk === today ? 'today' : ''} ${dk === selected ? 'sel' : ''}" style="${bg}"
+        return `<div class="cell cyc-cell ${row ? 'has' : ''} ${dk === today ? 'today' : ''} ${dk === selected ? 'sel' : ''}" style="${bg}"
                   data-day="${dk}" title="${esc(tip)}"><span class="cyc-daynum">${+dk.slice(8)}</span>${glyph}</div>`;
       }),
     ].join('');
