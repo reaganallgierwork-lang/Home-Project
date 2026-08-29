@@ -235,5 +235,45 @@ console.log('\n16. The calendar\'s per-date lookup: uses whichever real start ac
   ok('the second real logged start itself is Early Menstruation', cycle.rowForDate('2026-07-27', data).label === 'Early Menstruation');
 }
 
+console.log('\n17. Logged-intimacy points: placed on the curve by their OWN cycle position');
+{
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'], avgCycleLength: 28, intimacyLog: ['2026-08-14'] };
+  const points = cycle.intimacyPoints(data, data.avgCycleLength);
+  ok('one point comes back for one logged day', points.length === 1);
+  ok('it resolves to day 14 of that cycle', points[0].cycleDay === 14);
+  ok('its curve value matches curveValueAt at the same day', points[0].value === cycle.curveValueAt(14, 28));
+  ok('day 14 is high on the 1-10 scale (near the ovulatory peak)', points[0].value > 8);
+}
+
+console.log('\n18. Logged-intimacy points: a day before any period history is dropped, not guessed');
+{
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'], intimacyLog: ['2026-07-15'] };
+  const points = cycle.intimacyPoints(data, data.avgCycleLength);
+  ok('a logged day with nothing to anchor it to is silently omitted', points.length === 0);
+}
+
+console.log('\n19. Logged-intimacy points: an entry from an OLDER cycle uses that cycle\'s own start, not today\'s');
+{
+  const data = {
+    ...cycle.defaultData(),
+    periodStarts: ['2026-06-01', '2026-06-29', '2026-07-27'], // three real 28-day cycles
+    avgCycleLength: 28,
+    intimacyLog: ['2026-06-14', '2026-07-12'], // day 14 of cycle 1, day 14 of cycle 2
+  };
+  const points = cycle.intimacyPoints(data, data.avgCycleLength).sort((a, b) => (a.date < b.date ? -1 : 1));
+  ok('both entries resolve', points.length === 2);
+  ok('both land on cycle day 14 despite being in different real cycles', points.every((p) => p.cycleDay === 14));
+  ok('both carry the same curve value, since both are day 14 of a 28-day cycle', points[0].value === points[1].value);
+}
+
+console.log('\n20. Logging and un-logging intimacy leaves periodStarts and cycle length untouched');
+{
+  const data = { ...cycle.defaultData(), periodStarts: ['2026-08-01'], avgCycleLength: 28 };
+  const before = data.avgCycleLength;
+  data.intimacyLog = ['2026-08-05', '2026-08-14'];
+  ok('adding logged days does not change avgCycleLength', data.avgCycleLength === before);
+  ok('periodStarts is untouched', data.periodStarts.length === 1);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

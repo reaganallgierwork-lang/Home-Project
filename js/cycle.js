@@ -179,6 +179,10 @@ export function defaultData() {
     avgCycleLength: 28,   // self-corrects from her own logged history, below
     notes: {},             // notes['2026-08-16'] = { energy, comfort, mood } —
                            // optional, and always wins over a guess when present
+    /* Purely for personal correlation against the curve below — never
+       required, never assumed, never shown anywhere but this feature's own
+       graph. ['2026-08-14', ...], entirely separate from periodStarts. */
+    intimacyLog: [],
   };
 }
 
@@ -417,13 +421,33 @@ export function curveValueAt(day, cycleLen) {
   return CURVE_ANCHORS[CURVE_ANCHORS.length - 1].value;
 }
 
+/** Where a logged day sits on the curve: its own cycle day (via
+    cycleStartFor, same past/future projection the calendar uses — a day
+    logged in an older cycle maps by ITS cycle's position, not today's),
+    then the curve's value at that day. Every logged day plots against the
+    same one normalized curve regardless of which actual cycle it fell in,
+    same simplification the calendar already makes with a single evolving
+    average rather than a distinct curve per historical cycle length. */
+export function intimacyPoints(data, cycleLen) {
+  return (data.intimacyLog || [])
+    .map((d) => {
+      const start = cycleStartFor(d, data.periodStarts, cycleLen);
+      if (!start) return null;
+      const cycleDay = Math.round((store.parseKey(d) - store.parseKey(start)) / 86_400_000) + 1;
+      return { date: d, cycleDay, value: curveValueAt(cycleDay, cycleLen) };
+    })
+    .filter(Boolean);
+}
+
 /** The SVG itself — a real chart now, not an icon: a gridded Y axis (1-10,
     matching the table), an X axis in her actual cycle days, a smooth
-    sampled path, and a marker at today's spot on it. Self-contained (no
-    dependency on chart.js): that module's contract is real logged per-day
-    series aligned by date, and this is neither — it's one illustrative
-    curve derived from PHASE_TABLE, not a series of logged values. */
-function curveSvg(p) {
+    sampled path, a marker at today's spot on it, and a small marker for
+    every logged day showing where it landed on the same curve. Self-
+    contained (no dependency on chart.js): that module's contract is real
+    logged per-day series aligned by date, and this is neither — it's one
+    illustrative curve derived from PHASE_TABLE plus a scatter of logged
+    days, not the aligned multi-series chart.js expects. */
+function curveSvg(p, data) {
   const w = 280;
   const h = 100;
   const padL = 20;
@@ -450,13 +474,22 @@ function curveSvg(p) {
   const yTicks = [1, 5, 10];
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.max(1, Math.round(f * p.cycleLen)));
 
+  const logged = intimacyPoints(data, p.cycleLen);
+  const loggedDots = logged.map((m) => {
+    const x = xFor(m.cycleDay - 1);
+    const y = yFor(m.value);
+    const label = esc(store.dayLabel(m.date, { month: 'short', day: 'numeric' }));
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="var(--series-2)" stroke="var(--card-2)" stroke-width="1.5"><title>${label}</title></circle>`;
+  }).join('');
+
   return `
-    <svg class="cycle-curve" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Spontaneous desire index (1 to 10) across the cycle, today marked">
+    <svg class="cycle-curve" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Spontaneous desire index (1 to 10) across the cycle, today and logged days marked">
       ${yTicks.map((v) => `
         <line x1="${padL}" y1="${yFor(v).toFixed(1)}" x2="${w - padR}" y2="${yFor(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>
         <text x="${padL - 4}" y="${(yFor(v) + 3).toFixed(1)}" class="cycle-curve-label" text-anchor="end">${v}</text>`).join('')}
       <polyline points="${pts.join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       <line x1="${mx.toFixed(1)}" y1="${padT}" x2="${mx.toFixed(1)}" y2="${h - padB}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2,3"/>
+      ${loggedDots}
       <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.5" fill="var(--text)"/>
       ${xTicks.map((d) => `<text x="${xFor(d).toFixed(1)}" y="${h - 3}" class="cycle-curve-label" text-anchor="middle">${d}</text>`).join('')}
     </svg>`;
@@ -525,7 +558,8 @@ function phaseCardHtml(data) {
   return `
     <div class="cycle-card">
       <div class="cycle-day">Day ${p.cycleDay} of ~${p.cycleLen} (estimate)</div>
-      ${curveSvg(p)}
+      ${curveSvg(p, data)}
+      ${(data.intimacyLog || []).length ? '<div class="cycle-confidence" style="margin-bottom:2px"><span class="cyc-legend-dot"></span> marks a logged day</div>' : ''}
       <div class="cycle-phase">${esc(row.label)} <span class="cycle-phase-score">${esc(row.valueLabel)}/10</span></div>
       <div class="cycle-note">${esc(row.desc)}</div>
       ${overdueNote}
@@ -543,6 +577,18 @@ function historyRowsHtml(data) {
       <div class="wcard" data-cyclestart="${esc(d)}">
         <div class="wc-body"><div class="wc-name">${esc(store.dayLabel(d, { weekday: 'short', month: 'short', day: 'numeric' }))}</div></div>
         <button class="bc-btn" data-cycledel="${esc(d)}" aria-label="Remove this entry">${icon('close', 14)}</button>
+      </div>`).join('')}`;
+}
+
+function intimacyRowsHtml(data) {
+  const logged = (data.intimacyLog || []).slice().sort().reverse();
+  if (!logged.length) return '';
+  return `
+    <div class="section-title">Logged days</div>
+    ${logged.map((d) => `
+      <div class="wcard" data-intimacyday="${esc(d)}">
+        <div class="wc-body"><div class="wc-name">${esc(store.dayLabel(d, { weekday: 'short', month: 'short', day: 'numeric' }))}</div></div>
+        <button class="bc-btn" data-intimacydel="${esc(d)}" aria-label="Remove this entry">${icon('close', 14)}</button>
       </div>`).join('')}`;
 }
 
@@ -637,7 +683,9 @@ function renderMain(close) {
     ${phaseCardHtml(data)}
     <button class="btn primary" id="cycleLogStart" style="margin-top:12px">Log period start</button>
     ${showCalendar ? `<button class="btn" id="cycleCalendarBtn">${icon('calendar', 16)} View calendar</button>` : ''}
+    <button class="btn" id="cycleLogIntimacy">${icon('heart', 16)} Log intimacy</button>
     ${historyRowsHtml(data)}
+    ${intimacyRowsHtml(data)}
 
     <div class="section-title">Settings</div>
     <label class="checkrow">
@@ -654,6 +702,7 @@ function renderMain(close) {
 
   el('cycleLogStart').onclick = () => openLogStartSheet(() => renderMain(close));
   if (el('cycleCalendarBtn')) el('cycleCalendarBtn').onclick = () => openCalendarSheet(data);
+  el('cycleLogIntimacy').onclick = () => openLogIntimacySheet(() => renderMain(close));
   el('cycleClose').onclick = close;
   el('cycleLockNow').onclick = () => { lock(); close(); };
   if (el('cyclePhaseInfo')) el('cyclePhaseInfo').onclick = () => openPhaseReferenceSheet();
@@ -663,6 +712,15 @@ function renderMain(close) {
       if (!confirm('Remove this logged date?')) return;
       data.periodStarts = data.periodStarts.filter((d) => d !== b.dataset.cycledel);
       recomputeCycleLength(data);
+      await persist();
+      renderMain(close);
+    };
+  });
+
+  document.querySelectorAll('#cyclePanel [data-intimacydel]').forEach((b) => {
+    b.onclick = async () => {
+      if (!confirm('Remove this logged date?')) return;
+      data.intimacyLog = (data.intimacyLog || []).filter((d) => d !== b.dataset.intimacydel);
       await persist();
       renderMain(close);
     };
@@ -721,6 +779,36 @@ function openLogStartSheet(onDone) {
     if (!session.data.periodStarts.includes(d)) {
       session.data.periodStarts.push(d);
       recomputeCycleLength(session.data);
+      await persist();
+    }
+    close();
+    onDone();
+  };
+}
+
+/** Logging a day here does nothing but add a dot to the curve above and a
+    row to "Logged days" — it never feeds the phase math, the calendar
+    shading, or anything else. Same "default to today, any past date is
+    fair game" rule as logging a period start, since the point is
+    retrospective: seeing where things actually landed against the curve,
+    not predicting anything from them. */
+function openLogIntimacySheet(onDone) {
+  const close = sheet(`
+    <h3>Log intimacy</h3>
+    <div class="lede">Just for your own correlation against the curve above — this doesn't feed any prediction.</div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="cycleIntimacyDate" value="${esc(store.todayKey())}" max="${esc(store.todayKey())}">
+    </div>
+    <button class="btn primary" id="cycleIntimacySave">Save</button>
+    <button class="btn ghost" id="cycleIntimacyCancel">Cancel</button>`);
+  el('cycleIntimacyCancel').onclick = close;
+  el('cycleIntimacySave').onclick = async () => {
+    const d = el('cycleIntimacyDate').value;
+    if (!d) return;
+    if (!session.data.intimacyLog) session.data.intimacyLog = [];
+    if (!session.data.intimacyLog.includes(d)) {
+      session.data.intimacyLog.push(d);
       await persist();
     }
     close();
