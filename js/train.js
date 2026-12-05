@@ -24,6 +24,7 @@ import {
   exerciseName, sessionFromTemplate, templateFromSession,
   sessionSetCount, sessionRecords, recordVolume, personalBests, fmtWeight,
   fmtDuration, parseDuration, recordsFor, isBodyweightLoaded, invalidateRecords,
+  resolveWorkoutName, formatClockDigits,
 } from './workouts.js';
 import { icon } from './icons.js';
 import { openSheet as sheet, closeAllSheets as closeAll } from './sheet.js';
@@ -59,9 +60,41 @@ export function openSession(sessionId) {
    HOME
    ========================================================================== */
 
+const RECENT_SHOWN = 3;
+
+function templateCard(state, t) {
+  return `
+        <div class="wcard" data-tpl="${esc(t.id)}">
+          <div class="wc-body">
+            <div class="wc-name">${esc(t.name)}</div>
+            <div class="wc-sub">${t.blocks.length} ${t.blocks.length === 1 ? 'block' : 'blocks'} · ${esc(t.blocks.map((b) => blockTitle(state, b)).slice(0, 3).join(', '))}</div>
+          </div>
+          <button class="wc-go" data-start="${esc(t.id)}">Start</button>
+          <button class="wc-edit" data-edit="${esc(t.id)}" aria-label="Edit">${icon('pencil', 15)}</button>
+          <button class="wc-edit" data-deltpl="${esc(t.id)}" aria-label="Delete">${icon('close', 15)}</button>
+        </div>`;
+}
+
+function sessionCard(state, s, unit) {
+  /* One flatten per card, not two — sessionVolume() and sessionSetCount()
+     would each redo the same work for the same session. */
+  const recs = sessionRecords(state, s);
+  const vol = recs.reduce((a, r) => a + recordVolume(r), 0);
+  return `
+        <div class="wcard" data-sess="${esc(s.id)}">
+          <div class="wc-body">
+            <div class="wc-name">${esc(s.name)}</div>
+            <div class="wc-sub">${esc(store.dayLabel(s.day, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${recs.length} sets${vol ? ` · ${Math.round(vol).toLocaleString()} ${unit}` : ''}</div>
+          </div>
+          <span class="wc-chev">${icon('chevronRight', 18)}</span>
+        </div>`;
+}
+
 function renderHome(state, unit) {
   const open = state.sessions.find((s) => !s.finishedAt);
-  const recent = state.sessions.filter((s) => s.finishedAt).slice(0, 8);
+  const finished = state.sessions.filter((s) => s.finishedAt);
+  const recent = finished.slice(0, RECENT_SHOWN);
+  const nTpl = state.templates.length;
 
   el('screen-train').innerHTML = `
     <div class="topbar">
@@ -79,36 +112,21 @@ function renderHome(state, unit) {
       </div>` : `
       <button class="btn primary big" id="startBtn">${icon('plus', 18)} Start a workout</button>`}
 
-    ${state.templates.length ? `
-      <div class="section-title">My workouts</div>
-      ${state.templates.map((t) => `
-        <div class="wcard" data-tpl="${esc(t.id)}">
-          <div class="wc-body">
-            <div class="wc-name">${esc(t.name)}</div>
-            <div class="wc-sub">${t.blocks.length} ${t.blocks.length === 1 ? 'block' : 'blocks'} · ${esc(t.blocks.map((b) => blockTitle(state, b)).slice(0, 3).join(', '))}</div>
-          </div>
-          <button class="wc-go" data-start="${esc(t.id)}">Start</button>
-          <button class="wc-edit" data-edit="${esc(t.id)}" aria-label="Edit">${icon('pencil', 15)}</button>
-        </div>`).join('')}` : ''}
+    <div class="wcard" id="myWorkoutsBtn" style="margin-top:12px">
+      <div class="wc-body">
+        <div class="wc-name">My workouts</div>
+        <div class="wc-sub">${nTpl ? `${nTpl} saved` : 'None saved yet'}</div>
+      </div>
+      <span class="wc-chev">${icon('chevronRight', 18)}</span>
+    </div>
 
     <button class="btn" id="buildBtn" style="margin-top:12px">${icon('layers', 17)} Build a workout</button>
 
     ${recent.length ? `
       <div class="section-title">Recent</div>
-      ${recent.map((s) => {
-    /* One flatten per card, not two — sessionVolume() and sessionSetCount()
-       would each redo the same work for the same session. */
-    const recs = sessionRecords(state, s);
-    const vol = recs.reduce((a, r) => a + recordVolume(r), 0);
-    return `
-        <div class="wcard" data-sess="${esc(s.id)}">
-          <div class="wc-body">
-            <div class="wc-name">${esc(s.name)}</div>
-            <div class="wc-sub">${esc(store.dayLabel(s.day, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${recs.length} sets${vol ? ` · ${Math.round(vol).toLocaleString()} ${unit}` : ''}</div>
-          </div>
-          <span class="wc-chev">${icon('chevronRight', 18)}</span>
-        </div>`;
-  }).join('')}` : `
+      ${recent.map((s) => sessionCard(state, s, unit)).join('')}
+      ${finished.length > RECENT_SHOWN ? `
+        <button class="btn ghost" id="allRecentBtn">See all ${finished.length} workouts</button>` : ''}` : `
       <div class="empty" style="margin-top:20px">
         <div class="big">${icon('dumbbell', 34)}</div>
         Nothing logged yet. Build a workout, or start an empty one and add as you go.
@@ -118,25 +136,70 @@ function renderHome(state, unit) {
   else el('startBtn').onclick = () => openStartSheet(state);
   el('buildBtn').onclick = () => { draft = { id: store.newId(), name: '', blocks: [], createdAt: Date.now() }; view = 'build'; redraw(); };
   el('libBtn').onclick = () => openLibrary(state);
+  el('myWorkoutsBtn').onclick = () => openMyWorkouts(state);
+  if (el('allRecentBtn')) el('allRecentBtn').onclick = () => openAllRecent(state, unit);
+  wireSessionCards(document);
+}
 
-  document.querySelectorAll('[data-start]').forEach((b) => {
+/** The sheet just opened — sheets stack, so it's always the last one. */
+const topModal = () => [...document.querySelectorAll('.modal')].pop() || document;
+
+function wireSessionCards(root, before = () => {}) {
+  root.querySelectorAll('[data-sess]').forEach((c) => {
+    c.onclick = () => { before(); activeId = c.dataset.sess; view = 'log'; redraw(); };
+  });
+}
+
+/** Saved workouts live behind one menu row instead of filling the screen. */
+function openMyWorkouts(state) {
+  const close = sheet(`
+    <h3>My workouts</h3>
+    <div class="lede">${state.templates.length
+    ? 'Start one, edit it, or remove it.'
+    : 'Nothing saved yet. Build a workout, or tick "Save this as a reusable workout" when you finish one.'}</div>
+    ${state.templates.map((t) => templateCard(state, t)).join('')}
+    <button class="btn ghost" id="closeMine" style="margin-top:10px">Close</button>`);
+
+  const modal = topModal();
+  modal.querySelectorAll('[data-start]').forEach((b) => {
     b.onclick = (e) => {
       e.stopPropagation();
-      const t = state.templates.find((x) => x.id === b.dataset.start);
-      startSession(t);
+      close();
+      startSession(state.templates.find((x) => x.id === b.dataset.start));
     };
   });
-  document.querySelectorAll('[data-edit]').forEach((b) => {
+  modal.querySelectorAll('[data-edit]').forEach((b) => {
     b.onclick = (e) => {
       e.stopPropagation();
+      close();
       draft = JSON.parse(JSON.stringify(state.templates.find((x) => x.id === b.dataset.edit)));
       view = 'build';
       redraw();
     };
   });
-  document.querySelectorAll('[data-sess]').forEach((c) => {
-    c.onclick = () => { activeId = c.dataset.sess; view = 'log'; redraw(); };
+  modal.querySelectorAll('[data-deltpl]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const t = state.templates.find((x) => x.id === b.dataset.deltpl);
+      if (!t || !confirm(`Delete the saved workout "${t.name}"? Workouts you've already logged with it are kept.`)) return;
+      store.deleteTemplate(t.id);
+      close();
+      redraw();
+      openMyWorkouts(store.get());
+    };
   });
+  el('closeMine').onclick = close;
+}
+
+function openAllRecent(state, unit) {
+  const finished = state.sessions.filter((s) => s.finishedAt);
+  const close = sheet(`
+    <h3>All workouts</h3>
+    <div class="lede">${finished.length} logged, newest first.</div>
+    ${finished.map((s) => sessionCard(state, s, unit)).join('')}
+    <button class="btn ghost" id="closeAll" style="margin-top:10px">Close</button>`);
+  wireSessionCards(topModal(), close);
+  el('closeAll').onclick = close;
 }
 
 function startSession(template) {
@@ -161,7 +224,7 @@ function openStartSheet(state) {
   document.querySelectorAll('.modal [data-t]').forEach((b) => {
     b.onclick = () => { close(); startSession(state.templates.find((x) => x.id === b.dataset.t)); };
   });
-  el('emptyStart').onclick = () => { close(); startSession({ name: 'Workout', blocks: [] }); };
+  el('emptyStart').onclick = () => { close(); startSession({ name: '', blocks: [] }); };
   el('cancelStart').onclick = close;
 }
 
@@ -177,7 +240,7 @@ function renderBuild(state, unit) {
     </div>
     <div class="field">
       <label>Workout name</label>
-      <input type="text" id="tplName" value="${esc(draft.name)}" placeholder="e.g. Push Day A">
+      <input type="text" id="tplName" value="${esc(draft.name)}" placeholder="Leave blank to name it by date and first exercise">
     </div>
 
     ${draft.blocks.length ? draft.blocks.map((b, i) => blockCard(state, b, i, unit)).join('')
@@ -193,7 +256,7 @@ function renderBuild(state, unit) {
   el('addBlock').onclick = () => pickBlockType(state, (blk) => { draft.blocks.push(blk); redraw(); });
   el('saveTpl').onclick = () => {
     if (!draft.blocks.length) { alert('Add at least one block first.'); return; }
-    draft.name = (draft.name || '').trim() || 'Workout';
+    draft.name = resolveWorkoutName(store.get(), draft.name, draft.blocks, store.todayKey());
     store.saveTemplate(draft);
     view = 'home';
     redraw();
@@ -727,10 +790,10 @@ function logBlock(state, b, unit, done = false) {
   } else if (b.type === 'rft') {
     result = `
       <div class="res-row">
-        <div class="field"><label>Time (m:ss)</label><input type="text" inputmode="numeric" data-res="${esc(b.id)}:secondsText" value="${b.result.seconds ? fmtDuration(b.result.seconds) : ''}" placeholder="12:30" ${dis}></div>
+        <div class="field"><label>Time (m:ss)</label><input type="text" inputmode="numeric" autocomplete="off" data-res="${esc(b.id)}:secondsText" value="${b.result.seconds ? fmtDuration(b.result.seconds) : ''}" placeholder="12:30" ${dis}></div>
         <div class="field"><label>Rounds done</label><input type="number" inputmode="numeric" data-res="${esc(b.id)}:roundsDone" value="${b.result.roundsDone ?? ''}" placeholder="${b.rounds}" ${dis}></div>
       </div>
-      <div class="hint">${b.rounds} rounds · ${b.capMinutes} min cap. Leave rounds blank if you finished them all.</div>`;
+      <div class="hint">${b.rounds} rounds · ${b.capMinutes} min cap. Type just the digits for the time — 1230 is 12:30. Leave rounds blank if you finished them all.</div>`;
   } else if (b.type === 'emom') {
     result = `
       <div class="res-row">
@@ -820,7 +883,10 @@ function wireLogBlock(state, session, unit) {
     inp.oninput = () => {
       const [bid, field] = inp.dataset.res.split(':');
       const b = find(bid);
-      if (field === 'secondsText') b.result.seconds = parseDuration(inp.value);
+      if (field === 'secondsText') {
+        inp.value = formatClockDigits(inp.value);
+        b.result.seconds = parseDuration(inp.value);
+      }
       else b.result[field] = num(inp.value);
       queueSave(session);
       refreshTotals(state, session, unit);
@@ -863,8 +929,8 @@ function openSessionMenu(state, session) {
     <button class="btn ghost" id="sCancel">Cancel</button>`);
 
   el('sSave').onclick = () => {
-    session.name = el('sName').value.trim() || 'Workout';
     session.day = el('sDay').value || session.day;
+    session.name = resolveWorkoutName(store.get(), el('sName').value, session.blocks, session.day);
     session.note = el('sNote').value;
     store.saveSession(session);
     close();
@@ -872,6 +938,7 @@ function openSessionMenu(state, session) {
   };
   el('sTpl').onclick = () => {
     const t = templateFromSession(session);
+    t.name = resolveWorkoutName(store.get(), session.name, session.blocks, session.day);
     store.saveTemplate(t);
     close();
     toast({ glyph: 'dumbbell', tone: 'streak', ms: 3800, title: 'Saved', body: `"${t.name}" is now in your workouts.` });
@@ -910,6 +977,7 @@ function finishSheet(state, session) {
 
   el('doFinish').onclick = () => {
     session.finishedAt = Date.now();
+    session.name = resolveWorkoutName(store.get(), session.name, session.blocks, session.day);
     store.saveSession(session);
     if (el('tickHabit')?.checked && hab) store.setEntry(session.day, hab.id, 1);
     if (el('saveTpl')?.checked) store.saveTemplate(templateFromSession(session));

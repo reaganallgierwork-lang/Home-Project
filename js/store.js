@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { DEFAULT_HABITS, DEFAULTS } from './config.js';
-import { buildDefaultExercises } from './workouts.js';
+import { buildDefaultExercises, isUnnamedWorkout, autoWorkoutName } from './workouts.js';
 import { resolveIcon } from './icons.js';
 
 const KEY = 'habitforge.v1';
@@ -117,6 +117,7 @@ function freshState() {
     migratedProteinLinkV1: true,
     migratedNutritionResyncV1: true,
     migratedSleepScaleV1: true,
+    migratedWorkoutNamesV1: true,
     /* remembered screen state, e.g. the Data tab's last selection */
     ui: {},
 
@@ -251,6 +252,7 @@ function normalise(raw) {
     migratedProteinLinkV1: !!raw.migratedProteinLinkV1,
     migratedNutritionResyncV1: !!raw.migratedNutritionResyncV1,
     migratedSleepScaleV1: !!raw.migratedSleepScaleV1,
+    migratedWorkoutNamesV1: !!raw.migratedWorkoutNamesV1,
     /* Remembered screen state (which metric the Data tab was showing, etc).
        Purely cosmetic — safe to be missing or stale. */
     ui: raw.ui && typeof raw.ui === 'object' ? raw.ui : {},
@@ -527,6 +529,24 @@ function normalise(raw) {
       });
     }
     s.migratedSleepScaleV1 = true;
+  }
+
+  /* ---- one-time migration: clear out the generic "Workout" entries -------
+     Every unnamed workout used to be saved as plain "Workout", so the saved
+     list filled up with identical, unidentifiable entries. Unnamed workouts
+     are now named after their date and first exercise instead. On the first
+     load of this version:
+       - saved (reusable) workouts still named "Workout" are deleted, as
+         asked — they're plans, not history, and they were indistinguishable;
+       - finished sessions named "Workout" are NOT deleted, because they are
+         your logged history. They are renamed to the new automatic name.
+     A workout still in progress is left alone; it's named when finished. */
+  if (!s.migratedWorkoutNamesV1) {
+    s.templates = s.templates.filter((t) => !isUnnamedWorkout(t.name));
+    s.sessions.forEach((x) => {
+      if (x.finishedAt && isUnnamedWorkout(x.name)) x.name = autoWorkoutName(s, x.blocks, x.day);
+    });
+    s.migratedWorkoutNamesV1 = true;
   }
 
   return s;

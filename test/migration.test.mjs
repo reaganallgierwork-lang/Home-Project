@@ -408,5 +408,39 @@ console.log('\nConfigurable rating scale: addHabit and normalise honour an arbit
   ok('threshold is clamped down to the habit\'s own max, never above it', e1.threshold === 4);
 }
 
+console.log('\nWorkout names: generic "Workout" entries cleaned up');
+{
+  const OLD = {
+    version: 1,
+    settings: { tierPercents: [0.25, 0.45, 0.65, 0.8, 0.92] },
+    habits: [{ id: 'other1', name: 'Training', type: 'binary', weight: 20, threshold: 3, max: 5, archived: false, createdAt: '2026-06-01' }],
+    log: {},
+    seen: [],
+    exercises: [{ id: 'bp', name: 'Bench Press', category: 'Chest', track: 'weight_reps' }],
+    templates: [
+      { id: 't1', name: 'Workout', blocks: [] },
+      { id: 't2', name: 'workout', blocks: [] },
+      { id: 't3', name: 'Push Day A', blocks: [] },
+    ],
+    sessions: [
+      { id: 's1', day: '2026-12-04', name: 'Workout', finishedAt: 1, blocks: [{ id: 'b', type: 'straight', exerciseId: 'bp', sets: [] }] },
+      { id: 's2', day: '2026-12-03', name: 'Legs', finishedAt: 1, blocks: [] },
+      { id: 's3', day: '2026-12-05', name: 'Workout', finishedAt: null, blocks: [] },
+    ],
+  };
+  const blob = new Blob([JSON.stringify(OLD)]);
+  blob.text = async () => JSON.stringify(OLD);
+  const r = await store.importBackup(blob);
+  ok('saved workouts named "Workout" are deleted', r.templates.map((t) => t.id).join() === 't3');
+  ok('no logged session is deleted', r.sessions.length === 3);
+  ok('a finished "Workout" session is renamed by date and first exercise',
+    r.sessions.find((x) => x.id === 's1').name === '12.04.26 - Bench Press Day');
+  ok('a session you named is untouched', r.sessions.find((x) => x.id === 's2').name === 'Legs');
+  ok('a workout still in progress is left for the finish step to name', r.sessions.find((x) => x.id === 's3').name === 'Workout');
+
+  store.save();
+  ok('migration flag persisted so it will not re-run', JSON.parse(mem['habitforge.v1']).migratedWorkoutNamesV1 === true);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

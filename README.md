@@ -309,14 +309,26 @@ every block type freely — heavy squats, then a superset, then a 12-minute AMRA
 Name an AMRAP or a Rounds-for-time piece (say, "Fran") and the app charts that
 exact workout over time, so you can watch the same benchmark improve.
 
-Save it and it's in **My workouts**, ready to start again any time.
+Save it and it's in **My workouts**, ready to start again any time. My workouts
+is a single row on the Train screen; tap it to start, edit or delete a saved
+workout.
+
+Leave the name blank and the workout is named after its date and first
+exercise, e.g. "12.04.26 - Bench Press Day". The same happens when you finish a
+workout you never named. (Older entries saved as just "Workout" were cleared out
+once: saved workouts with that name were deleted, and logged sessions with that
+name were renamed this way, never deleted.)
 
 ### Doing a workout
 
 Tap **Start**, and you get the plan with the numbers already filled in. Adjust
 anything on the fly, tap the big ✓ as you finish each set, and the totals at the
 top update live. Timed pieces just ask for the result — rounds and extra reps
-for an AMRAP, a finish time for Rounds for time.
+for an AMRAP, a finish time for Rounds for time. For the time, type just the
+digits and the colon fills itself in: 1230 is 12:30, 845 is 8:45.
+
+The **Recent** list on the Train screen shows your last three workouts; **See
+all** under it lists every one.
 
 You can add blocks mid-workout, reopen a finished session to fix something, move
 it to a different date, or save it out as a reusable workout. When you finish,
@@ -629,12 +641,16 @@ can ever become mathematically dead.
 
 ```
 cd test
-node engine.test.mjs      # 56 checks — scoring, streaks, tiers, the guardrail
-node migration.test.mjs   # 11 checks — the hydration counter migration
-node metrics.test.mjs     # 44 checks — bucketing, aggregation, trends
-node workouts.test.mjs    # 63 checks — blocks, set records, 1RM, templates, bodyweight loading
-node weight.test.mjs      # 38 checks — weigh-ins, photo storage, the quota fallback
-node security.test.mjs    # 20 checks — what a restored backup file is allowed to contain
+node engine.test.mjs          # 56 checks — scoring, streaks, tiers, the guardrail
+node migration.test.mjs       # 53 checks — every one-time data migration
+node metrics.test.mjs         # 44 checks — bucketing, aggregation, trends
+node workouts.test.mjs        # 77 checks — blocks, set records, 1RM, templates, bodyweight loading, auto names, time entry
+node weight.test.mjs          # 38 checks — weigh-ins, photo storage, the quota fallback
+node security.test.mjs        # 20 checks — what a restored backup file is allowed to contain
+node calorie-budget.test.mjs  # 34 checks — the calorie budget habit and its scoring
+node nutrition.test.mjs       # 47 checks — food log, linked habits, backup sanitizing
+node cycle.test.mjs           # 59 checks — the private tracker: encryption and phase math
+node chart.test.mjs           # 16 checks — chart axis selection
 ```
 
-Needs Node.js installed. All 232 should pass.
+Needs Node.js installed. All 444 should pass.

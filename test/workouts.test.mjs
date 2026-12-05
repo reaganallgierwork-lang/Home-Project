@@ -336,5 +336,36 @@ console.log('\n12. Bodyweight-loaded exercises are credited against your logged 
   ok('a barbell lift never picks up bodyweight', benchRec.weight === 185);
 }
 
+console.log('\nAutomatic workout names');
+{
+  const st = { exercises: [{ id: 'bp', name: 'Bench Press' }, { id: 'sq', name: 'Back Squat' }] };
+  ok('blank name -> date and first exercise',
+    W.resolveWorkoutName(st, '', [W.makeBlock('straight', { exerciseId: 'bp' })], '2026-12-04') === '12.04.26 - Bench Press Day');
+  ok('the old catch-all "Workout" counts as unnamed, any case',
+    W.resolveWorkoutName(st, '  workout ', [W.makeBlock('straight', { exerciseId: 'sq' })], '2026-01-09') === '01.09.26 - Back Squat Day');
+  ok('a name you typed is kept (trimmed)',
+    W.resolveWorkoutName(st, '  Push Day A ', [W.makeBlock('straight', { exerciseId: 'bp' })], '2026-12-04') === 'Push Day A');
+  ok('first exercise found inside a superset',
+    W.autoWorkoutName(st, [W.makeBlock('superset', { items: [{ exerciseId: 'sq', sets: [] }] })], '2026-12-04') === '12.04.26 - Back Squat Day');
+  ok('first exercise found inside a metcon',
+    W.autoWorkoutName(st, [W.makeBlock('rft', { movements: [{ exerciseId: 'bp' }] })], '2026-12-04') === '12.04.26 - Bench Press Day');
+  ok('an empty straight block is skipped for the next one that has an exercise',
+    W.autoWorkoutName(st, [W.makeBlock('straight'), W.makeBlock('straight', { exerciseId: 'sq' })], '2026-12-04') === '12.04.26 - Back Squat Day');
+  ok('no exercises at all still gets a dated name',
+    W.autoWorkoutName(st, [], '2026-12-04') === '12.04.26 - Workout');
+}
+
+console.log('\nClock-style time entry on a number pad');
+{
+  const seq = ['1', '12', '123', '1230'].map(W.formatClockDigits);
+  ok('typing 1-2-3-0 builds up to 12:30', seq.join(' ') === '0:01 0:12 1:23 12:30', seq.join(' '));
+  ok('12:30 parses to 750 seconds', W.parseDuration(W.formatClockDigits('1230')) === 750);
+  ok('deleting a digit re-flows (12:3 -> 1:23)', W.formatClockDigits('12:3') === '1:23');
+  ok('an existing m:ss value is unchanged', W.formatClockDigits('7:05') === '7:05');
+  ok('leading zeros are dropped', W.formatClockDigits('0045') === '0:45');
+  ok('over an hour stays in minutes', W.formatClockDigits('6530') === '65:30');
+  ok('cleared field reads as no time', W.formatClockDigits('') === '' && W.parseDuration('') === null);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

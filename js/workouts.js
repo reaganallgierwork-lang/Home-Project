@@ -418,6 +418,47 @@ export function sessionSetCount(state, session) {
 
 /* ------------------------------------------------------------- formatting - */
 
+/* ------------------------------------------------------------- auto names -
+
+   A workout left unnamed (or left at the old catch-all "Workout") is named
+   after its date and its first exercise — "12.04.26 - Bench Press Day" — so
+   the history and saved lists stop filling up with identical entries.
+   ------------------------------------------------------------------------- */
+
+export function isUnnamedWorkout(name) {
+  const t = String(name ?? '').trim().toLowerCase();
+  return !t || t === 'workout';
+}
+
+/** The first exercise anywhere in a list of blocks, whatever the block type. */
+export function firstExerciseId(blocks) {
+  for (const b of blocks || []) {
+    if (b.exerciseId) return b.exerciseId;
+    const item = (b.items || []).find((i) => i.exerciseId);
+    if (item) return item.exerciseId;
+    const mv = (b.movements || []).find((m) => m.exerciseId);
+    if (mv) return mv.exerciseId;
+  }
+  return null;
+}
+
+/** "2026-12-04" -> "12.04.26" */
+export function shortDate(day) {
+  const [y, m, d] = String(day || '').split('-');
+  if (!y || !m || !d) return '';
+  return `${m}.${d}.${y.slice(-2)}`;
+}
+
+export function autoWorkoutName(state, blocks, day) {
+  const ex = exerciseById(state, firstExerciseId(blocks));
+  return `${shortDate(day)} - ${ex ? `${ex.name} Day` : 'Workout'}`;
+}
+
+/** The name to store: what you typed, or the automatic one if you didn't. */
+export function resolveWorkoutName(state, name, blocks, day) {
+  return isUnnamedWorkout(name) ? autoWorkoutName(state, blocks, day) : String(name).trim();
+}
+
 export function fmtWeight(w, unit = 'lb') {
   if (!Number.isFinite(w) || w === 0) return '';
   return `${Math.round(w * 10) / 10} ${unit}`;
@@ -428,6 +469,18 @@ export function fmtDuration(seconds) {
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+/**
+ * Clock-style entry for a time field on a phone's number pad, which has no
+ * colon key: the last two digits typed are seconds and the rest are minutes,
+ * so typing 1 2 3 0 reads 0:01 -> 0:12 -> 1:23 -> 12:30.
+ */
+export function formatClockDigits(text) {
+  const d = String(text || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 5);
+  if (!d) return '';
+  const p = d.padStart(3, '0');
+  return `${Number(p.slice(0, -2))}:${p.slice(-2)}`;
 }
 
 export function parseDuration(text) {
