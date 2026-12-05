@@ -26,9 +26,36 @@ const DISMISS_VELOCITY = 0.5;
 const stack = [];
 let lockCount = 0;
 
+let savedScrollY = 0;
+
 export function lockScroll() {
+  if (lockCount === 0) savedScrollY = window.scrollY;
   lockCount += 1;
   document.body.style.overflow = 'hidden';
+}
+
+/* ----------------------------------------------------------------------------
+   iOS keyboard clean-up.
+   If a sheet is removed while one of its text fields still has the keyboard
+   up, iOS (especially as a home-screen app) dismisses the keyboard but never
+   restores the viewport it shrank and scrolled for it. Fixed elements are
+   then laid out against the stale viewport — the tab bar floats a third of
+   the way up the screen with dead space under it, until something forces a
+   relayout. So before a sheet goes away: put the keyboard away first, then,
+   once its slide-down animation has finished, put the page back where it was.
+   Only runs when a text field was actually focused, so ordinary sheet closes
+   never touch the scroll position.
+   -------------------------------------------------------------------------- */
+function releaseKeyboard(container) {
+  const a = document.activeElement;
+  const typing = a && a !== document.body && container.contains(a)
+    && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if (!typing) return;
+  a.blur();
+  const y = savedScrollY;
+  const restore = () => { if (!lockCount) window.scrollTo(0, y); };
+  requestAnimationFrame(restore);
+  setTimeout(restore, 350);   // after the keyboard's own dismiss animation
 }
 
 /** Release one scroll lock. Only actually unlocks once every sheet (and
@@ -59,6 +86,7 @@ export function openSheet(html, { center = false } = {}) {
   const close = () => {
     if (closed) return;
     closed = true;
+    releaseKeyboard(back);
     back.remove();
     const i = stack.indexOf(entry);
     if (i >= 0) stack.splice(i, 1);
@@ -72,7 +100,11 @@ export function openSheet(html, { center = false } = {}) {
 /** Close every open sheet at once — used when one flow hands off straight
     to another (e.g. picking an exercise mid-way through building a block). */
 export function closeAllSheets() {
-  while (stack.length) stack.pop().back.remove();
+  while (stack.length) {
+    const { back } = stack.pop();
+    releaseKeyboard(back);
+    back.remove();
+  }
   lockCount = 0;
   document.body.style.overflow = '';
 }
