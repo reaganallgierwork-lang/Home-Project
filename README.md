@@ -321,7 +321,7 @@ name were renamed this way, never deleted.)
 
 ### Doing a workout
 
-Tap **Start**, and you get the plan with the numbers already filled in. Adjust
+Tap **Start** and a box in the middle of the screen asks you to name the workout (a saved workout's name is filled in; leave it blank for an automatic name). Then you get the plan with the numbers already filled in. Adjust
 anything on the fly, tap the big ✓ as you finish each set, and the totals at the
 top update live. Timed pieces just ask for the result — rounds and extra reps
 for an AMRAP, a finish time for Rounds for time. For the time, type just the
@@ -329,6 +329,8 @@ digits and the colon fills itself in: 1230 is 12:30, 845 is 8:45.
 
 The **Recent** list on the Train screen shows your last three workouts; **See
 all** under it lists every one.
+
+When you tap **Finish workout** you're asked how it felt; the answer shows at the top of that workout afterwards.
 
 You can add blocks mid-workout, reopen a finished session to fix something, move
 it to a different date, or save it out as a reusable workout. When you finish,

@@ -39,13 +39,14 @@ export function unlockScroll() {
 }
 
 /**
- * Opens a bottom sheet containing `html`. Returns a close() function —
+ * Opens a bottom sheet containing `html` (or, with { center: true }, a dialog
+ * in the middle of the screen, for a single question that needs an answer). Returns a close() function —
  * tapping the backdrop, pulling down from the top of the sheet, and calling
  * close() directly all end it the same way.
  */
-export function openSheet(html) {
+export function openSheet(html, { center = false } = {}) {
   const back = document.createElement('div');
-  back.className = 'modal-back';
+  back.className = center ? 'modal-back center' : 'modal-back';
   back.innerHTML = `<div class="modal">${html}</div>`;
   document.body.appendChild(back);
   lockScroll();

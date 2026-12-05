@@ -24,7 +24,7 @@ import {
   exerciseName, sessionFromTemplate, templateFromSession,
   sessionSetCount, sessionRecords, recordVolume, personalBests, fmtWeight,
   fmtDuration, parseDuration, recordsFor, isBodyweightLoaded, invalidateRecords,
-  resolveWorkoutName, formatClockDigits,
+  resolveWorkoutName, formatClockDigits, isUnnamedWorkout,
 } from './workouts.js';
 import { icon } from './icons.js';
 import { openSheet as sheet, closeAllSheets as closeAll } from './sheet.js';
@@ -202,12 +202,38 @@ function openAllRecent(state, unit) {
   el('closeAll').onclick = close;
 }
 
+/* Every start asks for a name first, in a dialog in the middle of the screen,
+   because a name you have to go into a menu for is a name that never gets
+   typed. A saved workout's own name is pre-filled; leaving it blank still
+   works — the workout is then named by date and first exercise on finish.
+   Cancelling here starts nothing. */
 function startSession(template) {
-  const s = sessionFromTemplate(template, store.todayKey());
-  store.saveSession(s);
-  activeId = s.id;
-  view = 'log';
-  redraw();
+  const preset = template && !isUnnamedWorkout(template.name) ? template.name : '';
+  const close = sheet(`
+    <h3>Name this workout</h3>
+    <div class="lede">Leave it blank and it's named by date and first exercise when you finish.</div>
+    <div class="field">
+      <input type="text" id="startName" value="${esc(preset)}" placeholder="e.g. Push Day A" enterkeyhint="go" autocomplete="off" autocapitalize="words">
+    </div>
+    <button class="btn primary" id="startGo">Start workout</button>
+    <button class="btn ghost" id="startCancel">Cancel</button>`, { center: true });
+
+  const inp = el('startName');
+  /* Called straight from a tap, so iOS allows the keyboard to come up. */
+  inp.focus();
+  const go = () => {
+    const name = inp.value.trim();
+    close();
+    const s = sessionFromTemplate(template, store.todayKey());
+    s.name = name || 'Workout';
+    store.saveSession(s);
+    activeId = s.id;
+    view = 'log';
+    redraw();
+  };
+  el('startGo').onclick = go;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  el('startCancel').onclick = close;
 }
 
 function openStartSheet(state) {
@@ -690,6 +716,7 @@ function renderLog(state, unit) {
     </div>
 
     <div class="card tight totals" id="totals">${totalsHtml(state, session, unit)}</div>
+    ${session.note ? `<div class="hint" style="text-align:center;margin:-2px 0 12px">“${esc(session.note)}”</div>` : ''}
     ${done ? '<div class="hint" style="text-align:center;margin:-2px 0 12px">Finished workouts are locked. Reopen it below to change anything.</div>' : ''}
 
     ${session.blocks.map((b) => logBlock(state, b, unit, done)).join('')
@@ -919,10 +946,6 @@ function openSessionMenu(state, session) {
       <label>Date</label>
       <input type="date" id="sDay" value="${esc(session.day)}" max="${esc(store.todayKey())}">
     </div>
-    <div class="field">
-      <label>Notes</label>
-      <input type="text" id="sNote" value="${esc(session.note)}" placeholder="How did it feel?">
-    </div>
     <button class="btn primary" id="sSave">Save</button>
     <button class="btn" id="sTpl">Save as a reusable workout</button>
     <button class="btn danger" id="sDel">Delete this workout</button>
@@ -931,7 +954,6 @@ function openSessionMenu(state, session) {
   el('sSave').onclick = () => {
     session.day = el('sDay').value || session.day;
     session.name = resolveWorkoutName(store.get(), el('sName').value, session.blocks, session.day);
-    session.note = el('sNote').value;
     store.saveSession(session);
     close();
     redraw();
@@ -962,6 +984,10 @@ function finishSheet(state, session) {
   const close = sheet(`
     <h3>Finish this workout?</h3>
     <div class="lede">${sessionSetCount(state, session)} sets logged. You can always reopen it later.</div>
+    <div class="field">
+      <label>How did it feel?</label>
+      <input type="text" id="fNote" value="${esc(session.note)}" placeholder="Optional" autocomplete="off">
+    </div>
     ${hab && !already ? `
       <label class="checkrow">
         <input type="checkbox" id="tickHabit" checked>
@@ -977,6 +1003,7 @@ function finishSheet(state, session) {
 
   el('doFinish').onclick = () => {
     session.finishedAt = Date.now();
+    session.note = el('fNote').value.trim();
     session.name = resolveWorkoutName(store.get(), session.name, session.blocks, session.day);
     store.saveSession(session);
     if (el('tickHabit')?.checked && hab) store.setEntry(session.day, hab.id, 1);

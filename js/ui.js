@@ -1093,7 +1093,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 35</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 36</div>`;
 
   const close = modal(body);
 

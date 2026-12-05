@@ -614,6 +614,15 @@ a { color: var(--gold); }
   animation: slideup .26s cubic-bezier(.2,.9,.2,1) both;
 }
 @keyframes slideup { from { transform: translateY(100%); } to { transform: none; } }
+/* Centered dialog variant. Sits in the upper-middle of the screen rather than
+   dead centre so the phone keyboard, which takes the bottom ~40%, never covers
+   its buttons. */
+.modal-back.center { align-items: start; padding: max(20vh, calc(env(safe-area-inset-top) + 24px)) 16px 0; }
+.modal-back.center .modal {
+  max-width: 440px; border-radius: 22px; border-bottom: 1px solid var(--line);
+  padding-bottom: 20px; animation: pop .2s cubic-bezier(.2,.9,.2,1) both;
+}
+@keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
 .modal h3 {
   font-size: 20px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .02em;
   font-family: 'Anton','Haettenschweiler','Arial Narrow',Impact,sans-serif; font-weight: 400;
