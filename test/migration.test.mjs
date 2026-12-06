@@ -442,5 +442,36 @@ console.log('\nWorkout names: generic "Workout" entries cleaned up');
   ok('migration flag persisted so it will not re-run', JSON.parse(mem['habitforge.v1']).migratedWorkoutNamesV1 === true);
 }
 
+console.log('\nTraining plan: stored, cleaned on restore, looked up by date');
+{
+  const OLD = {
+    version: 1,
+    settings: { tierPercents: [0.25, 0.45, 0.65, 0.8, 0.92] },
+    habits: [{ id: 'other1', name: 'Training', type: 'binary', weight: 20, threshold: 3, max: 5, archived: false, createdAt: '2026-06-01' }],
+    log: {}, seen: [],
+    programs: [{ id: 'p1', name: '12-Week Strength', startDay: '2026-12-07' }, 'junk', null],
+    plan: {
+      '2026-12-07': [{ id: 'w1', programId: 'p1', name: 'Upper A', blocks: [{ id: 'b', type: 'straight', exerciseId: 'x', sets: [] }] }, 7, null],
+      '2026-12-09': [{ id: 'w2', programId: 'p1', name: 'Lower A' }],
+      'not-a-date': [{ id: 'bad', name: 'Nope', blocks: [] }],
+      '2026-12-10': 'nonsense',
+      '2026-12-11': [],
+    },
+    sessions: [{ id: 's1', day: '2026-12-07', name: 'Upper A', planId: 'w1', finishedAt: 1, blocks: [] }],
+  };
+  const blob = new Blob([JSON.stringify(OLD)]);
+  blob.text = async () => JSON.stringify(OLD);
+  const r = await store.importBackup(blob);
+  ok('valid programs survive, junk dropped', r.programs.length === 1 && r.programs[0].name === '12-Week Strength');
+  ok('only real date keys with workouts are kept', Object.keys(r.plan).sort().join() === '2026-12-07,2026-12-09');
+  ok('non-object entries inside a day are dropped', r.plan['2026-12-07'].length === 1);
+  ok('a planned workout with no blocks gets an empty list, not a crash', Array.isArray(r.plan['2026-12-09'][0].blocks));
+  ok('plannedFor() finds a day\'s workout', store.plannedFor('2026-12-07')[0].name === 'Upper A');
+  ok('plannedFor() on an empty day is an empty list', store.plannedFor('2026-12-08').length === 0);
+  ok('nextPlannedDay() skips to the next scheduled date', store.nextPlannedDay('2026-12-07') === '2026-12-09');
+  ok('nextPlannedDay() is null past the end of the plan', store.nextPlannedDay('2026-12-09') === null);
+  ok('a session keeps its link to the planned workout', r.sessions[0].planId === 'w1');
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

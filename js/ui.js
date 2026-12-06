@@ -23,8 +23,8 @@ import { TIERS, META_BADGES } from './config.js';
 import './metrics-habits.js';          // registers the habits metric source
 import './metrics-workouts.js';        // registers the training metric source
 import { renderAnalyze } from './analyze.js';
-import { renderTrain, openSession as openTrainSession } from './train.js';
-import { sessionVolume, sessionSetCount, invalidateRecords } from './workouts.js';
+import { renderTrain, openSession as openTrainSession, startPlanned } from './train.js';
+import { sessionVolume, sessionSetCount, invalidateRecords, blockTitle, describeBlock } from './workouts.js';
 import './metrics-weight.js';          // registers the body-weight metric source
 import { renderWeight, openBodyEntrySheet, openPhotoViewer, showNutritionSection } from './weight.js';
 import './metrics-nutrition.js';       // registers the nutrition metric source
@@ -58,11 +58,14 @@ const glyph = (h, size = 20) => icon(h.icon || h.emoji, size);
    Tiers and Badges share one tab (renderProgress) — they're both "where do I
    stand this month," and folding them together made room for Body without
    growing the bar past seven. */
+/* Home sits in the middle of the seven, where a thumb lands without reaching.
+   Its id stays 'today' — it's the same screen the Log tab always was, and the
+   app still opens on it. */
 const SCREENS = [
-  { id: 'today', label: 'Log', icon: 'logMark', render: (s) => renderToday(s) },
   { id: 'train', label: 'Train', icon: 'dumbbell', render: (s) => renderTrain(s) },
   { id: 'streaks', label: 'Streaks', icon: 'flame', render: (s) => renderStreaks(s) },
   { id: 'body', label: 'Body', icon: 'bodyweight', render: (s) => renderWeight(s) },
+  { id: 'today', label: 'Home', icon: 'home', render: (s) => renderToday(s) },
   /* Tab label is short on purpose — "Progress" is what the screen itself is
      titled, but at 8 characters it was the one label that clipped in a
      7-wide bar (everything else tops out at 7, like "Streaks"/"History"). */
@@ -147,6 +150,67 @@ export function refresh() {
 /* ============================================================================
    SCREEN 1 — TODAY. The one that has to be effortless.
    ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   WORKOUT OF THE DAY
+   What the plan (an imported program) has scheduled for the day being viewed,
+   and where you stand on it: start it, open the one in progress, or see that
+   it's done. Follows the day arrows, so walking back shows what was planned
+   on past days too.
+   ------------------------------------------------------------------------- */
+function wodCard(state, day, isToday) {
+  const unit = state.settings.weightUnit || 'lb';
+  const today = store.todayKey();
+  const entries = store.plannedFor(day);
+
+  if (!entries.length) {
+    const next = store.nextPlannedDay(day);
+    const nextEntry = next ? store.plannedFor(next)[0] : null;
+    return `
+    <div class="section-title">Workout of the day</div>
+    <div class="card wod empty-wod">
+      <div class="hint">${nextEntry
+    ? `Nothing planned ${isToday ? 'today' : 'this day'}. Next up: <b>${esc(store.dayLabel(next, { weekday: 'short', month: 'short', day: 'numeric' }))}</b> — ${esc(nextEntry.name)}.`
+    : 'Nothing planned. Once a training program is imported, each day\'s workout shows up here on its date.'}</div>
+    </div>`;
+  }
+
+  return `
+    <div class="section-title">Workout of the day</div>
+    ${entries.map((w) => {
+    const sess = state.sessions.find((x) => x.planId === w.id);
+    const program = state.programs.find((p) => p.id === w.programId);
+    const status = sess?.finishedAt ? 'Done' : sess ? 'In progress' : day < today ? 'Not logged' : '';
+    let action = '';
+    if (sess) action = `<button class="btn ${sess.finishedAt ? 'ghost' : 'primary'}" data-wod-open="${esc(sess.id)}">${sess.finishedAt ? 'View workout' : 'Continue'}</button>`;
+    else if (day === today) action = `<button class="btn primary" data-wod-start="${esc(w.id)}" data-wod-day="${esc(day)}">${icon('plus', 17)} Start this workout</button>`;
+    const lines = w.blocks.slice(0, 8).map((b) => `
+        <li><b>${esc(blockTitle(state, b))}</b><span>${esc(describeBlock(state, b, unit))}</span></li>`).join('');
+    return `
+    <div class="card wod ${sess?.finishedAt ? 'done' : ''}">
+      <div class="wod-head">
+        <b>${esc(w.name)}</b>
+        <span>${[program ? esc(program.name) : '', status].filter(Boolean).join(' · ')}</span>
+      </div>
+      ${lines ? `<ul class="wod-list">${lines}</ul>` : ''}
+      ${w.blocks.length > 8 ? `<div class="hint">+ ${w.blocks.length - 8} more</div>` : ''}
+      ${w.note ? `<div class="hint">${esc(w.note)}</div>` : ''}
+      ${action}
+    </div>`;
+  }).join('')}`;
+}
+
+function wireWod() {
+  document.querySelectorAll('#screen-today [data-wod-start]').forEach((b) => {
+    b.onclick = () => {
+      const entry = store.plannedFor(b.dataset.wodDay).find((w) => w.id === b.dataset.wodStart);
+      if (entry) startPlanned(entry, () => goToTab('train'));
+    };
+  });
+  document.querySelectorAll('#screen-today [data-wod-open]').forEach((b) => {
+    b.onclick = () => { openTrainSession(b.dataset.wodOpen); goToTab('train'); };
+  });
+}
 
 function renderToday(state) {
   const today = store.todayKey();
@@ -290,10 +354,12 @@ function renderToday(state) {
 
   el('screen-today').innerHTML = `
     <div class="topbar">
-      <h1>Daily log<div class="sub">${state.habits.filter((h) => !h.archived).length} habits · ${round(pot)} points a day</div></h1>
+      <h1>Home<div class="sub">${state.habits.filter((h) => !h.archived).length} habits · ${round(pot)} points a day</div></h1>
       <button class="icon-btn" id="openSettings" aria-label="Settings">${icon('gear', 19)}</button>
     </div>
     ${head}${score}
+    ${wodCard(state, viewDay, isToday)}
+    <div class="section-title">Daily habits</div>
     ${d.rows.length ? rows : `<div class="empty"><div class="big">${icon('target', 34)}</div>No habits yet. Open settings to add your first one.</div>`}
     ${miniTier(R)}
   `;
@@ -302,6 +368,7 @@ function renderToday(state) {
   el('dayPrev').onclick = () => { viewDay = store.addDays(viewDay, -1); renderToday(store.get()); };
   el('dayNext').onclick = () => { if (viewDay < today) { viewDay = store.addDays(viewDay, 1); renderToday(store.get()); } };
   el('openSettings').onclick = openSettings;
+  wireWod();
 
   document.querySelectorAll('#screen-today .check').forEach((b) => {
     b.onclick = () => {
@@ -1093,7 +1160,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 37</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 38</div>`;
 
   const close = modal(body);
 

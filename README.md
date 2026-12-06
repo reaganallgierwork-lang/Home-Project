@@ -145,7 +145,7 @@ every past day's score) without having to touch the habit itself.
 Like every other nutrition-linked counter, it's entirely fed by your food
 log — see the **Nutrition** section under the Body tab — so there's nothing
 to tap by hand. Tap the readout itself (on today, or any past day using the
-◀ / ▶ arrows on the Log screen) to see the actual meals behind that number —
+◀ / ▶ arrows on the Home screen) to see the actual meals behind that number —
 each one opens straight into its edit sheet — rather than just a total with
 nothing behind it. The same day's meals are also listed when you tap that
 date on the **History** calendar.
@@ -286,6 +286,24 @@ Everything recalculates instantly, all the way back through your history.
 
 ---
 
+## The Home tab
+
+Home is the middle tab and the screen the app opens on. It shows the day's
+score, the **Workout of the day**, and your daily habits. The ◀ / ▶ arrows (or
+a swipe) walk back through earlier days.
+
+**Workout of the day** shows what your training plan has scheduled for that
+date: each block with its sets, reps and weights, and a **Start this workout**
+button on today's date. Starting it asks for a name (pre-filled with the
+planned one) and opens it in Train. Once started, the card shows **Continue**;
+once finished, it's marked **Done**. Past days you didn't log show **Not
+logged**. A day with nothing planned tells you the next date that has
+something.
+
+The plan is filled in by importing a training program (coming next: a
+spreadsheet laid out by week and day, placed onto the calendar from a start
+date). Until one is imported, the card says nothing is planned.
+
 ## The Train tab
 
 ### Building a workout
@@ -400,7 +418,7 @@ calendar; a dot with a halo means that day also has a photo. Tap any day
 went, any workout logged that day — tap it to open that session, locked
 if it's finished — and your weight entry, with a one-tap **Log weight for
 this day** if there isn't one yet or **Edit this entry** if there is.
-**Open daily log for this day** at the bottom jumps straight into the Log
+**Open daily log for this day** at the bottom jumps straight into the Home
 tab for that date, so the calendar doubles as a way back into any day, not
 just a scoreboard for it.
 
@@ -644,7 +662,7 @@ can ever become mathematically dead.
 ```
 cd test
 node engine.test.mjs          # 56 checks — scoring, streaks, tiers, the guardrail
-node migration.test.mjs       # 53 checks — every one-time data migration
+node migration.test.mjs       # 62 checks — every one-time data migration, the training plan store
 node metrics.test.mjs         # 44 checks — bucketing, aggregation, trends
 node workouts.test.mjs        # 77 checks — blocks, set records, 1RM, templates, bodyweight loading, auto names, time entry
 node weight.test.mjs          # 38 checks — weigh-ins, photo storage, the quota fallback
@@ -655,4 +673,4 @@ node cycle.test.mjs           # 59 checks — the private tracker: encryption an
 node chart.test.mjs           # 16 checks — chart axis selection
 ```
 
-Needs Node.js installed. All 444 should pass.
+Needs Node.js installed. All 453 should pass.

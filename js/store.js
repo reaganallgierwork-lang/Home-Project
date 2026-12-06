@@ -128,6 +128,13 @@ function freshState() {
     exercises: buildDefaultExercises(),
     templates: [],
     sessions: [],
+    /* ---- the training plan ----
+       programs  imported programs (e.g. a 12-week block from a spreadsheet)
+       plan      plan['2026-12-07'] = [ planned workout, ... ] — what is
+                 scheduled for that date. Home's "Workout of the day" reads
+                 this. An array so a day can hold two sessions (AM/PM). */
+    programs: [],
+    plan: {},
 
     /* bodyLog['2026-08-16'] = { weight: 184.2, photo: 'data:image/jpeg...'|null }
        One entry per day. Weight is in whatever settings.weightUnit says —
@@ -262,6 +269,8 @@ function normalise(raw) {
     exercises: Array.isArray(raw.exercises) && raw.exercises.length ? raw.exercises : base.exercises,
     templates: Array.isArray(raw.templates) ? raw.templates : [],
     sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
+    programs: Array.isArray(raw.programs) ? raw.programs : [],
+    plan: raw.plan && typeof raw.plan === 'object' && !Array.isArray(raw.plan) ? raw.plan : {},
 
     bodyLog: raw.bodyLog && typeof raw.bodyLog === 'object' ? raw.bodyLog : {},
     nutritionLog: raw.nutritionLog && typeof raw.nutritionLog === 'object' ? raw.nutritionLog : {},
@@ -369,6 +378,7 @@ function normalise(raw) {
       day: x.day,
       name: x.name || 'Workout',
       templateId: x.templateId || null,
+      planId: typeof x.planId === 'string' ? x.planId : null,
       blocks: Array.isArray(x.blocks) ? x.blocks : [],
       note: x.note || '',
       startedAt: x.startedAt || null,
@@ -383,6 +393,29 @@ function normalise(raw) {
       blocks: x.blocks,
       createdAt: x.createdAt || Date.now(),
     }));
+  /* The plan comes from imported files, so only well-formed entries on
+     real date keys survive — anything else in a restored backup is dropped. */
+  s.programs = s.programs
+    .filter((p) => p && typeof p === 'object')
+    .map((p) => ({
+      id: String(p.id || newId()),
+      name: String(p.name || 'Program'),
+      startDay: DAY_RE.test(p.startDay) ? p.startDay : null,
+      createdAt: Number(p.createdAt) || Date.now(),
+    }));
+  s.plan = Object.fromEntries(Object.entries(s.plan)
+    .filter(([day, list]) => DAY_RE.test(day) && Array.isArray(list))
+    .map(([day, list]) => [day, list
+      .filter((w) => w && typeof w === 'object')
+      .map((w) => ({
+        id: String(w.id || newId()),
+        programId: w.programId ? String(w.programId) : null,
+        name: String(w.name || 'Workout'),
+        note: typeof w.note === 'string' ? w.note : '',
+        blocks: Array.isArray(w.blocks) ? w.blocks : [],
+      }))])
+    .filter(([, list]) => list.length));
+
   /* Percentages must be ascending for the ladder to make sense. */
   s.settings.tierPercents = (s.settings.tierPercents || DEFAULTS.tierPercents)
     .map(Number).filter(Number.isFinite).sort((a, b) => a - b);
@@ -729,6 +762,16 @@ export function saveTemplate(template) {
     else s.templates.push(template);
   });
   return template;
+}
+
+/** Workouts planned for a date (from an imported program). */
+export function plannedFor(day) {
+  return state.plan[day] || [];
+}
+
+/** The first date after `day` that has something planned, or null. */
+export function nextPlannedDay(day) {
+  return Object.keys(state.plan).filter((d) => d > day).sort()[0] || null;
 }
 
 export function deleteTemplate(id) {

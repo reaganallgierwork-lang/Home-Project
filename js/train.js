@@ -56,6 +56,13 @@ export function openSession(sessionId) {
   view = 'log';
 }
 
+/** Start a workout from the plan (Home's "Workout of the day"). Same name
+    prompt as any other start, pre-filled with the planned name; once it's
+    started, `onStarted` switches to the Train tab, which shows the log. */
+export function startPlanned(entry, onStarted) {
+  startSession({ name: entry.name, blocks: entry.blocks }, { planId: entry.id, onStarted });
+}
+
 /* ============================================================================
    HOME
    ========================================================================== */
@@ -207,7 +214,7 @@ function openAllRecent(state, unit) {
    typed. A saved workout's own name is pre-filled; leaving it blank still
    works — the workout is then named by date and first exercise on finish.
    Cancelling here starts nothing. */
-function startSession(template) {
+function startSession(template, { planId = null, onStarted = null } = {}) {
   const preset = template && !isUnnamedWorkout(template.name) ? template.name : '';
   const close = sheet(`
     <h3>Name this workout</h3>
@@ -223,13 +230,20 @@ function startSession(template) {
   inp.focus();
   const go = () => {
     const name = inp.value.trim();
+    /* Put the keyboard away ourselves rather than letting the sheet restore
+       the old scroll position — a newly started workout opens at the top. */
+    inp.blur();
     close();
+    const toTop = () => window.scrollTo(0, 0);
+    requestAnimationFrame(toTop);
+    setTimeout(toTop, 350);
     const s = sessionFromTemplate(template, store.todayKey());
     s.name = name || 'Workout';
+    if (planId) { s.planId = planId; s.templateId = null; }
     store.saveSession(s);
     activeId = s.id;
     view = 'log';
-    redraw();
+    if (onStarted) onStarted(); else redraw();
   };
   el('startGo').onclick = go;
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };

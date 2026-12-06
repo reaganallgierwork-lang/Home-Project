@@ -33,6 +33,7 @@ const PATHS = {
   download: 'M12 3v12M7 11l5 5 5-5M4 20h16',
   upload: 'M12 21V9M7 13l5-5 5 5M4 4h16',
   calendar: 'M3 8h18M7 3v3M17 3v3M4 6h16v15H4z',
+  home: 'M3 11l9-7.5 9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5',
   book: 'M4 4h6a3 3 0 013 3v13a2.5 2.5 0 00-2.5-2H4zM20 4h-6a3 3 0 00-3 3v13a2.5 2.5 0 012.5-2H20z',
   library: 'M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5 15-3 .7L15 6z',
   camera: 'M3 8h4l1.5-2h7L17 8h4v11H3z M12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',
