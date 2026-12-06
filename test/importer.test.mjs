@@ -128,5 +128,49 @@ store.importProgram({ program: { id: 'D', name: 'D', startDay: '2027-03-08', cre
 store.importProgram({ program: { id: 'C', name: 'C', startDay: '2027-03-08', createdAt: 2 }, ...fullyReplaced }, 'replace');
 ok('a routine fully replaced by another is dropped from the list', store.get().programs.map((p) => p.id).join() === 'C');
 
+console.log('\nEditing a routine day by day');
+store.update((s) => { s.plan = {}; s.programs = []; });
+store.importProgram({ program: { id: 'E', name: 'E', startDay: '2027-03-08', createdAt: 1 }, ...I.buildPlan(parsed, '2027-03-08', store.get().exercises, 'E') }, 'add');
+const mon = JSON.parse(JSON.stringify(store.plannedFor('2027-03-08')[0]));
+mon.name = 'Heavy bench';
+mon.blocks[0].sets.forEach((x) => { x.weight = 195; });
+mon.blocks.pop();
+store.savePlannedEntry(mon, '2027-03-08', '2027-03-08');
+const monNow = store.plannedFor('2027-03-08');
+ok('an edit in place keeps it on its date, once', monNow.length === 1 && monNow[0].id === mon.id);
+ok('...with the new name, weights and blocks', monNow[0].name === 'Heavy bench' && monNow[0].blocks.length === 1 && monNow[0].blocks[0].sets[0].weight === 195);
+ok('...and still belongs to its routine', monNow[0].programId === 'E');
+ok('the saved copy is not shared with the editor', (mon.blocks[0].sets[0].weight = 1, store.plannedFor('2027-03-08')[0].blocks[0].sets[0].weight === 195));
+
+const wed = store.plannedFor('2027-03-10')[0];
+store.savePlannedEntry(wed, '2027-03-10', '2027-03-11');
+ok('moving to a free date takes it off the old one', !store.plannedFor('2027-03-10').length && store.plannedFor('2027-03-11')[0].id === wed.id);
+
+const sat = store.plannedFor('2027-03-13')[0];
+const monId = store.plannedFor('2027-03-08')[0].id;
+store.savePlannedEntry(sat, '2027-03-13', '2027-03-08', 'swap');
+ok('"swap": it lands on the new date alone', store.plannedFor('2027-03-08').map((w) => w.id).join() === sat.id);
+ok('"swap": what was there moves to the old date', store.plannedFor('2027-03-13').map((w) => w.id).join() === monId);
+
+const tue = store.plannedFor('2027-03-16')[0];
+store.savePlannedEntry(tue, '2027-03-16', '2027-03-15', 'add');
+ok('"keep both": the date holds both workouts', store.plannedFor('2027-03-15').length === 2 && !store.plannedFor('2027-03-16').length);
+
+store.savePlannedEntry({ id: 'new1', programId: 'E', name: '', note: 'Easy 30 min run', blocks: [] }, null, '2027-03-09');
+ok('a new day is added to the routine', store.plannedFor('2027-03-09')[0].programId === 'E' && store.plannedFor('2027-03-09')[0].note === 'Easy 30 min run');
+ok('programDays lists them in date order', store.programDays('E').map((x) => x.day).slice(0, 3).join() === '2027-03-08,2027-03-09,2027-03-11');
+
+store.deletePlannedEntry('2027-03-09', 'new1');
+ok('removing a day takes it off the calendar', !('2027-03-09' in store.get().plan));
+store.renameProgram('E', '  Spring block  ');
+ok('a routine can be renamed', store.get().programs.find((p) => p.id === 'E').name === 'Spring block');
+store.renameProgram('E', '   ');
+ok('...but not to a blank name', store.get().programs.find((p) => p.id === 'E').name === 'Spring block');
+store.programDays('E').forEach(({ day, entry }) => store.deletePlannedEntry(day, entry.id));
+ok('removing every day drops the routine', !store.get().programs.length);
+
+const saved = JSON.parse(mem['habitforge.v1'] || '{}');
+ok('edits are saved to the phone, not just memory', saved.plan && typeof saved.plan === 'object');
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

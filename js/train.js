@@ -37,12 +37,14 @@ let view = 'home';
 let draft = null;           // the template being built
 let activeId = null;        // session being logged
 let exerciseView = null;
+let planEdit = null;        // the planned day being edited: { entry, fromDay, day, isNew, original, onDone }
 let redraw = () => {};
 
 export function renderTrain(state) {
   redraw = () => renderTrain(store.get());
   const unit = state.settings.weightUnit || 'lb';
   if (view === 'build') return renderBuild(state, unit);
+  if (view === 'plan' && planEdit) return renderPlanEdit(state, unit);
   if (view === 'log') return renderLog(state, unit);
   if (view === 'exercise') return renderExercise(state, unit);
   return renderHome(state, unit);
@@ -62,6 +64,17 @@ export function openSession(sessionId) {
     started, `onStarted` switches to the Train tab, which shows the log. */
 export function startPlanned(entry, onStarted) {
   startSession({ name: entry.name, blocks: entry.blocks }, { planId: entry.id, onStarted });
+}
+
+/** Edit one planned day — from Home's Workout of the day or the History
+    calendar. Like openSession, this only sets the view; the caller switches
+    to the Train tab. `onDone` runs after saving or backing out (e.g. to
+    return to the tab the edit started from). */
+export function editPlanned(day, entryId, onDone = null) {
+  const entry = store.plannedFor(day).find((w) => w.id === entryId);
+  if (!entry) return false;
+  beginPlanEdit(entry, day, { onDone });
+  return true;
 }
 
 /* ============================================================================
@@ -225,7 +238,7 @@ function openRoutines() {
   const state = store.get();
   const close = sheet(`
     <h3>Workout routines</h3>
-    <div class="lede">Import a program from a spreadsheet (.xlsx or .csv) and each day's workout lands on its date — on Home as the Workout of the day, and on the History calendar.</div>
+    <div class="lede">Import a program from a spreadsheet (.xlsx or .csv) and each day's workout lands on its date — on Home as the Workout of the day, and on the History calendar. Tap a routine to edit its days or clear it.</div>
     ${state.programs.map((p) => {
     const span = store.programSpan(p.id);
     return `
@@ -234,21 +247,16 @@ function openRoutines() {
           <div class="wc-name">${esc(p.name)}</div>
           <div class="wc-sub">${span.first ? `${esc(shortDay(span.first))} – ${esc(shortDay(span.last))} · ${span.workouts} workout days` : 'Nothing planned'}</div>
         </div>
-        <button class="wc-go danger-text" data-clearprog="${esc(p.id)}">Clear</button>
+        <button class="wc-go" data-openprog="${esc(p.id)}">Edit</button>
       </div>`;
   }).join('')}
     <button class="btn primary" id="importRoutine" style="margin-top:10px">${icon('upload', 17)} Import workout routine</button>
     <button class="btn ghost" id="closeRoutines">Close</button>`);
 
-  topModal().querySelectorAll('[data-clearprog]').forEach((b) => {
-    b.onclick = () => {
-      const p = state.programs.find((x) => x.id === b.dataset.clearprog);
-      if (!p || !confirm(`Clear "${p.name}"? Every workout it planned is removed from your calendar. Workouts you've already logged are kept.`)) return;
-      store.clearProgram(p.id);
-      close();
-      redraw();
-      toast({ glyph: 'calendar', ms: 3200, title: 'Routine cleared', body: `"${p.name}" is off your calendar.` });
-    };
+  topModal().querySelectorAll('[data-openprog]').forEach((b) => {
+    const open = () => { close(); openRoutine(b.dataset.openprog); };
+    b.onclick = (e) => { e.stopPropagation(); open(); };
+    b.closest('.wcard').onclick = open;
   });
   el('importRoutine').onclick = () => {
     /* The file picker has to open straight from the tap, or iOS blocks it. */
@@ -274,6 +282,194 @@ function openRoutines() {
     input.click();
   };
   el('closeRoutines').onclick = close;
+}
+
+/** Monday of the week a date falls in — the routine view groups by it. */
+const weekOf = (d) => { const wd = (weekday(d) + 6) % 7; return shiftDay(d, -wd); };
+
+/** One routine: every planned day, grouped by week, each tappable to edit.
+    Opens scrolled to today (or the next day planned) so a 12-week program
+    doesn't start you at week 1. */
+function openRoutine(programId) {
+  const state = store.get();
+  const p = state.programs.find((x) => x.id === programId);
+  if (!p) { openRoutines(); return; }
+  const today = store.todayKey();
+  const days = store.programDays(programId);
+  const focus = (days.find((x) => x.day >= today) || days[days.length - 1])?.day;
+  let lastWeek = null;
+  const rows = days.map(({ day, entry }) => {
+    const wk = weekOf(day);
+    const head = wk !== lastWeek ? `<div class="plan-week">Week of ${esc(store.dayLabel(wk, { month: 'short', day: 'numeric' }))}</div>` : '';
+    lastWeek = wk;
+    const sess = state.sessions.find((x) => x.planId === entry.id);
+    const tag = sess?.finishedAt ? 'Done' : sess ? 'In progress' : day === today ? 'Today' : '';
+    return `${head}
+      <div class="wcard plan-day ${day < today ? 'past' : ''} ${day === today ? 'today' : ''}" data-pday="${esc(day)}" data-pid="${esc(entry.id)}" ${day === focus ? 'id="planFocus"' : ''}>
+        <div class="wc-body">
+          <div class="wc-name">${esc(store.dayLabel(day, { weekday: 'short', month: 'short', day: 'numeric' }))}${tag ? `<span class="tag">${tag}</span>` : ''}</div>
+          <div class="wc-sub">${esc(entry.name)}</div>
+        </div>
+        <span class="wc-chev">${icon('pencil', 14)}</span>
+      </div>`;
+  }).join('');
+
+  const close = sheet(`
+    <h3>${esc(p.name)}</h3>
+    <div class="lede">Tap any day to change its exercises, sets, weights, notes or date.</div>
+    <div class="field">
+      <label>Routine name</label>
+      <input type="text" id="rtName" value="${esc(p.name)}" autocomplete="off">
+    </div>
+    ${rows || '<div class="hint">Nothing planned.</div>'}
+    <button class="btn" id="rtAdd" style="margin-top:12px">${icon('plus', 17)} Add a workout day</button>
+    <button class="btn danger" id="rtClear">Clear this routine</button>
+    <button class="btn ghost" id="rtBack">Back to routines</button>`);
+
+  const reopen = () => { redraw(); openRoutine(programId); };
+  let savedName = p.name;
+  const saveName = () => {
+    const v = el('rtName')?.value.trim();
+    if (v && v !== savedName) { store.renameProgram(programId, v); savedName = v; redraw(); }
+  };
+  el('rtName').onchange = saveName;
+  el('rtName').onblur = saveName;
+
+  topModal().querySelectorAll('[data-pday]').forEach((c) => {
+    c.onclick = () => {
+      saveName();
+      const entry = store.plannedFor(c.dataset.pday).find((w) => w.id === c.dataset.pid);
+      if (!entry) return;
+      close();
+      beginPlanEdit(entry, c.dataset.pday, { onDone: reopen });
+    };
+  });
+  el('rtAdd').onclick = () => {
+    saveName();
+    close();
+    beginPlanEdit({ id: store.newId(), programId, name: '', note: '', blocks: [] }, today, { isNew: true, onDone: reopen });
+  };
+  el('rtClear').onclick = () => {
+    if (!confirm(`Clear "${p.name}"? Every workout it planned is removed from your calendar. Workouts you've already logged are kept.`)) return;
+    store.clearProgram(programId);
+    close();
+    redraw();
+    toast({ glyph: 'calendar', ms: 3200, title: 'Routine cleared', body: `"${p.name}" is off your calendar.` });
+  };
+  el('rtBack').onclick = () => { saveName(); close(); openRoutines(); };
+
+  requestAnimationFrame(() => el('planFocus')?.scrollIntoView({ block: 'center' }));
+}
+
+/* ============================================================================
+   PLANNED-DAY EDITOR — the workout builder, pointed at one day of a routine
+   ========================================================================== */
+
+function beginPlanEdit(entry, day, { isNew = false, onDone = null } = {}) {
+  const copy = JSON.parse(JSON.stringify(entry));
+  planEdit = { entry: copy, fromDay: isNew ? null : day, day, isNew, original: JSON.stringify({ ...copy, day }), onDone };
+  view = 'plan';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  redraw();
+}
+
+function finishPlanEdit() {
+  const done = planEdit?.onDone;
+  planEdit = null;
+  view = 'home';
+  if (done) done(); else redraw();
+}
+
+function renderPlanEdit(state, unit) {
+  const { entry, day, isNew, fromDay } = planEdit;
+  const program = state.programs.find((p) => p.id === entry.programId);
+  const sess = fromDay ? state.sessions.find((x) => x.planId === entry.id) : null;
+  el('screen-train').innerHTML = `
+    <div class="topbar">
+      <button class="icon-btn" id="backBtn" aria-label="Back">${icon('chevronLeft', 18)}</button>
+      <h1 style="font-size:22px">${isNew ? 'Add a workout day' : 'Edit planned day'}</h1>
+    </div>
+    <div class="plan-meta">${program ? esc(program.name) : 'Planned workout'}${sess ? ` · You've already ${sess.finishedAt ? 'logged' : 'started'} this one — changes here won't alter what you logged.` : ''}</div>
+
+    <div class="field">
+      <label>Workout name</label>
+      <input type="text" id="pName" value="${esc(entry.name)}" placeholder="Leave blank to name it by date and first exercise" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="pDay" value="${esc(day)}">
+      <div class="help">Change it to move this workout. If that date already has one, you'll be asked whether to swap them or keep both.</div>
+    </div>
+    <div class="field">
+      <label>Notes for the day (optional)</label>
+      <textarea id="pNote" rows="2" placeholder="e.g. Block 2 · 45 min">${esc(entry.note || '')}</textarea>
+    </div>
+
+    <div class="section-title">Exercises</div>
+    ${entry.blocks.length ? entry.blocks.map((b, i) => blockCard(state, b, i, unit)).join('')
+    : `<div class="empty"><div class="big">${icon('layers', 34)}</div>Nothing on this day yet. Add a block below.</div>`}
+
+    <button class="btn" id="pAdd" style="margin-top:12px">${icon('plus', 17)} Add a block</button>
+    <button class="btn primary" id="pSave">${isNew ? 'Add to routine' : 'Save changes'}</button>
+    ${isNew ? '' : '<button class="btn danger" id="pDelete">Remove this day from the plan</button>'}
+    <button class="btn ghost" id="pCancel">Cancel</button>`;
+
+  el('pName').oninput = () => { entry.name = el('pName').value; };
+  el('pNote').oninput = () => { entry.note = el('pNote').value; };
+  el('pDay').onchange = () => { if (el('pDay').value) planEdit.day = el('pDay').value; };
+
+  const leave = () => {
+    const dirty = JSON.stringify({ ...entry, day: planEdit.day }) !== planEdit.original;
+    if (dirty && !confirm('Discard your changes to this day?')) return;
+    finishPlanEdit();
+  };
+  el('backBtn').onclick = leave;
+  el('pCancel').onclick = leave;
+  el('pAdd').onclick = () => pickBlockType(state, (blk) => { entry.blocks.push(blk); redraw(); });
+  el('pSave').onclick = () => savePlanEdit();
+  if (!isNew) {
+    el('pDelete').onclick = () => {
+      if (!confirm(`Remove "${entry.name || 'this workout'}" from ${store.dayLabel(fromDay, { weekday: 'short', month: 'short', day: 'numeric' })}?`)) return;
+      store.deletePlannedEntry(fromDay, entry.id);
+      toast({ glyph: 'calendar', ms: 2600, title: 'Day removed', body: 'It\'s off your calendar.' });
+      finishPlanEdit();
+    };
+  }
+  wireBlockCards(state, entry.blocks, () => redraw());
+}
+
+function savePlanEdit() {
+  const { entry, fromDay } = planEdit;
+  const day = el('pDay').value || planEdit.day;
+  planEdit.day = day;
+  entry.name = el('pName').value;
+  entry.note = el('pNote').value;
+  if (!entry.blocks.length && !entry.note.trim()) { alert('Add at least one block (or a note) first — or use "Remove this day" to take it off the plan.'); return; }
+  if (!entry.name.trim()) entry.name = resolveWorkoutName(store.get(), '', entry.blocks, day);
+  el('pName').blur(); el('pNote').blur();
+
+  const label = (d) => store.dayLabel(d, { weekday: 'short', month: 'short', day: 'numeric' });
+  const commit = (mode) => {
+    store.savePlannedEntry(entry, fromDay, day, mode);
+    toast({
+      glyph: 'calendar', tone: 'streak', ms: 2600,
+      title: planEdit.isNew ? 'Day added' : 'Saved',
+      body: mode === 'swap' ? `Swapped with ${label(day)}.` : fromDay && fromDay !== day ? `Moved to ${label(day)}.` : `${label(day)} is updated.`,
+    });
+    finishPlanEdit();
+  };
+
+  const taken = (fromDay === day) ? [] : store.plannedFor(day).filter((w) => w.id !== entry.id);
+  if (!taken.length) { commit('add'); return; }
+  const close = sheet(`
+    <h3>${esc(label(day))} already has a workout</h3>
+    <div class="lede">${taken.map((w) => `"${esc(w.name)}"`).join(', ')} is planned that day.</div>
+    ${fromDay ? `<button class="btn primary" id="tkSwap">Swap them — that one moves to ${esc(label(fromDay))}</button>` : ''}
+    <button class="btn ${fromDay ? '' : 'primary'}" id="tkBoth">Keep both on ${esc(label(day))}</button>
+    <button class="btn ghost" id="tkCancel">Cancel</button>`, { center: true });
+  if (fromDay) el('tkSwap').onclick = () => { close(); commit('swap'); };
+  el('tkBoth').onclick = () => { close(); commit('add'); };
+  el('tkCancel').onclick = close;
 }
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -473,6 +669,7 @@ function blockCard(state, b, i, unit) {
         <button class="bc-btn" data-del="${esc(b.id)}" aria-label="Remove">${icon('close', 14)}</button>
       </div>
       <div class="bc-desc">${esc(describeBlock(state, b, unit))}</div>
+      ${b.note ? `<div class="bc-note">${esc(b.note)}</div>` : ''}
     </div>`;
 }
 
@@ -579,6 +776,15 @@ function pickExercise(state, done) {
 
 /* ---------- step 3: configure the block ---------- */
 
+/** Free-text notes on any block: tempo, rest, cues — or, for an imported
+    workout written out in words, the workout itself. */
+const noteField = (block) => `
+    <div class="field">
+      <label>Notes (optional)</label>
+      <textarea id="blkNote" rows="3" placeholder="Rest, tempo, cues, or the workout written out">${esc(block.note || '')}</textarea>
+    </div>`;
+const bindNote = (block) => { const t = el('blkNote'); if (t) t.oninput = () => { block.note = t.value; }; };
+
 function configureBlock(state, block, done, isNew = false) {
   if (block.type === 'straight') return configStraight(state, block, done, isNew);
   if (block.type === 'superset') return configSuperset(state, block, done, isNew);
@@ -623,6 +829,7 @@ function configStraight(state, block, done, isNew) {
 
     <div id="setFields">${mode === 'equal' ? equalFields() : customFields()}</div>
     ${bwLoaded ? '<div class="help">Counted on top of your logged bodyweight. Leave blank for bodyweight alone, or add what a belt or vest is carrying.</div>' : ''}
+    ${noteField(block)}
 
     <button class="btn primary" id="okBlock">${isNew ? 'Add to workout' : 'Save changes'}</button>
     <button class="btn ghost" id="cancelBlock">Cancel</button>`;
@@ -686,6 +893,7 @@ function configStraight(state, block, done, isNew) {
     });
     el('okBlock').onclick = () => {
       block.sets = work.map((s) => makeSet(s));
+      block.note = el('blkNote').value.trim();
       close();
       done();
     };
@@ -722,6 +930,7 @@ function configSuperset(state, block, done, isNew) {
           </div>
         </div>`).join('') : '<div class="hint">Add at least two exercises.</div>'}
       <button class="btn" id="ssAdd">${icon('plus', 17)} Add exercise</button>
+      ${noteField(block)}
       <button class="btn primary" id="okBlock">${isNew ? 'Add to workout' : 'Save changes'}</button>
       <button class="btn ghost" id="cancelBlock">Cancel</button>`;
     document.querySelector('.modal').innerHTML = html;
@@ -736,6 +945,7 @@ function configSuperset(state, block, done, isNew) {
   };
 
   function bind() {
+    bindNote(block);
     document.querySelectorAll('.modal [data-r]').forEach((b) => {
       b.onclick = () => {
         block.rounds = Math.max(1, Math.min(20, block.rounds + +b.dataset.r));
@@ -813,8 +1023,9 @@ function configMetcon(state, block, done, isNew) {
             <input type="number" inputmode="decimal" data-mv="${i}" data-f="weight" value="${m.weight ?? ''}" placeholder="${unit}">
             <button class="bc-btn" data-mvdel="${i}" aria-label="Remove">${icon('close', 14)}</button>
           </div>
-        </div>`).join('') : '<div class="hint">Add the movements for one round.</div>'}
+        </div>`).join('') : '<div class="hint">Add the movements for one round — or just write the workout out in the notes below.</div>'}
       <button class="btn" id="mcAdd">${icon('plus', 17)} Add movement</button>
+      ${noteField(block)}
       <button class="btn primary" id="okBlock">${isNew ? 'Add to workout' : 'Save changes'}</button>
       <button class="btn ghost" id="cancelBlock">Cancel</button>`;
     bind();
@@ -828,6 +1039,7 @@ function configMetcon(state, block, done, isNew) {
   }
 
   function bind() {
+    bindNote(block);
     document.querySelectorAll('.modal [data-mv]').forEach((inp) => {
       inp.oninput = () => { block.movements[+inp.dataset.mv][inp.dataset.f] = num(inp.value); };
     });
@@ -844,7 +1056,7 @@ function configMetcon(state, block, done, isNew) {
     };
     el('okBlock').onclick = () => {
       readTop();
-      if (!block.movements.length) { alert('Add at least one movement.'); return; }
+      if (!block.movements.length && !String(block.note || '').trim()) { alert('Add at least one movement, or write the workout out in the notes.'); return; }
       closeAll();
       done();
     };

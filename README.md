@@ -328,8 +328,31 @@ If any of the new dates already hold a planned workout, you're asked to:
 Other dates are not touched. A routine that ends up with no workouts left is
 removed from the list.
 
-**Clear** deletes every planned workout from that routine, past and future.
+**Editing a routine.** Tap a routine (or its **Edit** button) to see every
+planned day, grouped by week. The list opens scrolled to today. In this view
+you can rename the routine, add a workout day, or **Clear this routine**.
+Clear deletes every planned workout from that routine, past and future.
 Workouts you've already logged from it stay in your history.
+
+Tap a day to open it in the workout builder. From there you can:
+
+- change the name, the day's notes, or any block (sets, reps, weights,
+  rounds, caps, movements, notes);
+- reorder blocks, remove them, or add new ones;
+- change the **Date** to move the workout. If the new date already has a
+  workout, you're asked to **swap** the two days or **keep both**;
+- **Remove this day from the plan**.
+
+Nothing is saved until you tap **Save changes**. Cancel asks before throwing
+edits away. The same editor opens from the **Edit** link on Home's Workout of
+the day and on a planned workout in the History calendar. You go back where
+you started when you're done. Editing a day you've already logged doesn't
+change the logged workout.
+
+Every block, imported or built by hand, now has a **Notes** field. A
+for-time, AMRAP or EMOM block can be saved with just a written-out workout
+in its notes and no movements, which is how imported free-form workouts
+arrive.
 
 How rows become workouts:
 
@@ -718,7 +741,7 @@ node calorie-budget.test.mjs  # 34 checks — the calorie budget habit and its s
 node nutrition.test.mjs       # 47 checks — food log, linked habits, backup sanitizing
 node cycle.test.mjs           # 59 checks — the private tracker: encryption and phase math
 node chart.test.mjs           # 16 checks — chart axis selection
-node importer.test.mjs        # 46 checks — spreadsheet import, start date, replace/add overlap, clearing a routine
+node importer.test.mjs        # 61 checks — spreadsheet import, start date, replace/add overlap, clearing and editing a routine
 ```
 
-Needs Node.js installed. All 499 should pass.
+Needs Node.js installed. All 514 should pass.

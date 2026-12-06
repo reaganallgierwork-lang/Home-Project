@@ -23,7 +23,7 @@ import { TIERS, META_BADGES } from './config.js';
 import './metrics-habits.js';          // registers the habits metric source
 import './metrics-workouts.js';        // registers the training metric source
 import { renderAnalyze } from './analyze.js';
-import { renderTrain, openSession as openTrainSession, startPlanned } from './train.js';
+import { renderTrain, openSession as openTrainSession, startPlanned, editPlanned } from './train.js';
 import { sessionVolume, sessionSetCount, invalidateRecords, blockTitle, describeBlock } from './workouts.js';
 import './metrics-weight.js';          // registers the body-weight metric source
 import { renderWeight, openBodyEntrySheet, openPhotoViewer, showNutritionSection } from './weight.js';
@@ -189,6 +189,7 @@ function wodCard(state, day, isToday) {
     return `
     <div class="card wod ${sess?.finishedAt ? 'done' : ''}">
       <div class="wod-head">
+        <button class="wod-edit" data-wod-edit="${esc(w.id)}" data-wod-day="${esc(day)}">Edit</button>
         <b>${esc(w.name)}</b>
         <span>${[program ? esc(program.name) : '', status].filter(Boolean).join(' · ')}</span>
       </div>
@@ -205,6 +206,11 @@ function wireWod() {
     b.onclick = () => {
       const entry = store.plannedFor(b.dataset.wodDay).find((w) => w.id === b.dataset.wodStart);
       if (entry) startPlanned(entry, () => goToTab('train'));
+    };
+  });
+  document.querySelectorAll('#screen-today [data-wod-edit]').forEach((b) => {
+    b.onclick = () => {
+      if (editPlanned(b.dataset.wodDay, b.dataset.wodEdit, () => goToTab('today'))) goToTab('train');
     };
   });
   document.querySelectorAll('#screen-today [data-wod-open]').forEach((b) => {
@@ -966,6 +972,7 @@ function plannedPreview(state, dk) {
     return `
       <div class="card wod tight">
         <div class="wod-head">
+          <button class="wod-edit" data-planedit="${esc(w.id)}">Edit</button>
           <b>${esc(w.name)}</b>
           <span>${[program ? esc(program.name) : '', esc(w.note), status].filter(Boolean).join(' · ')}</span>
         </div>
@@ -1071,6 +1078,14 @@ function openDayDetail(state, dk) {
       <button class="btn primary" id="dayOpenLog" style="margin-top:16px">Open daily log for this day</button>
       <button class="btn ghost" id="dayClose" style="margin-top:10px">Close</button>`;
   })());
+
+  document.querySelectorAll('.modal [data-planedit]').forEach((b) => {
+    b.onclick = () => {
+      close();
+      const back = () => { goToTab('history'); openDayDetail(store.get(), dk); };
+      if (editPlanned(dk, b.dataset.planedit, back)) goToTab('train');
+    };
+  });
 
   if (isFuture) { el('dayClose').onclick = close; return; }
 
@@ -1201,7 +1216,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 39</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 40</div>`;
 
   const close = modal(body);
 

@@ -811,6 +811,64 @@ export function clearProgram(programId) {
   });
 }
 
+/**
+ * Save an edited (or new) planned workout.
+ *   fromDay   where it was planned before; null for a brand-new day
+ *   toDay     where it should be now (same as fromDay unless it was moved)
+ *   onTaken   when moving onto a date that already has workouts:
+ *               'add'  — keep them and add this one alongside
+ *               'swap' — they move to the date this one came from
+ * Everything happens in one save, so a swap is never left half done.
+ */
+export function savePlannedEntry(entry, fromDay, toDay, onTaken = 'add') {
+  update((s) => {
+    const clean = {
+      id: entry.id || newId(),
+      programId: entry.programId || null,
+      name: String(entry.name || '').trim() || 'Workout',
+      note: String(entry.note || '').trim(),
+      blocks: JSON.parse(JSON.stringify(entry.blocks || [])),
+    };
+    const moved = fromDay && fromDay !== toDay;
+    let displaced = [];
+    if (moved && onTaken === 'swap') {
+      displaced = (s.plan[toDay] || []).filter((w) => w.id !== clean.id);
+      s.plan[toDay] = [];
+    }
+    if (fromDay) {
+      const list = (s.plan[fromDay] || []);
+      const i = list.findIndex((w) => w.id === clean.id);
+      if (!moved) { if (i >= 0) list[i] = clean; else list.push(clean); } else if (i >= 0) list.splice(i, 1);
+      s.plan[fromDay] = [...list, ...displaced];
+    }
+    if (!fromDay || moved) {
+      s.plan[toDay] = [...(s.plan[toDay] || []), clean];
+    }
+    Object.keys(s.plan).forEach((d) => { if (!s.plan[d].length) delete s.plan[d]; });
+  });
+}
+
+/** Take one planned workout off the calendar. Logged workouts are kept. */
+export function deletePlannedEntry(day, id) {
+  update((s) => {
+    s.plan[day] = (s.plan[day] || []).filter((w) => w.id !== id);
+    if (!s.plan[day].length) delete s.plan[day];
+    pruneEmptyPrograms(s);
+  });
+}
+
+export function renameProgram(id, name) {
+  const clean = String(name || '').trim();
+  if (!clean) return;
+  update((s) => { const p = s.programs.find((x) => x.id === id); if (p) p.name = clean; });
+}
+
+/** Every planned workout belonging to a program, oldest first, as {day, entry}. */
+export function programDays(programId) {
+  return Object.keys(state.plan).sort()
+    .flatMap((day) => state.plan[day].filter((w) => w.programId === programId).map((entry) => ({ day, entry })));
+}
+
 function pruneEmptyPrograms(s) {
   const used = new Set(Object.values(s.plan).flat().map((w) => w.programId));
   s.programs = s.programs.filter((p) => used.has(p.id));
