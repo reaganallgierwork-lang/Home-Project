@@ -27,6 +27,7 @@ import {
   resolveWorkoutName, formatClockDigits, isUnnamedWorkout,
 } from './workouts.js';
 import { icon } from './icons.js';
+import { readTable, parseRoutine, buildPlan, programNameFrom, shiftDay } from './importer.js';
 import { openSheet as sheet, closeAllSheets as closeAll } from './sheet.js';
 import { el, esc, toast } from './dom.js';
 
@@ -127,6 +128,14 @@ function renderHome(state, unit) {
       <span class="wc-chev">${icon('chevronRight', 18)}</span>
     </div>
 
+    <div class="wcard" id="routinesBtn">
+      <div class="wc-body">
+        <div class="wc-name">Workout routines</div>
+        <div class="wc-sub">${esc(routineSummary(state))}</div>
+      </div>
+      <span class="wc-chev">${icon('chevronRight', 18)}</span>
+    </div>
+
     <button class="btn" id="buildBtn" style="margin-top:12px">${icon('layers', 17)} Build a workout</button>
 
     ${recent.length ? `
@@ -144,6 +153,7 @@ function renderHome(state, unit) {
   el('buildBtn').onclick = () => { draft = { id: store.newId(), name: '', blocks: [], createdAt: Date.now() }; view = 'build'; redraw(); };
   el('libBtn').onclick = () => openLibrary(state);
   el('myWorkoutsBtn').onclick = () => openMyWorkouts(state);
+  el('routinesBtn').onclick = () => openRoutines();
   if (el('allRecentBtn')) el('allRecentBtn').onclick = () => openAllRecent(state, unit);
   wireSessionCards(document);
 }
@@ -196,6 +206,149 @@ function openMyWorkouts(state) {
     };
   });
   el('closeMine').onclick = close;
+}
+
+/* ============================================================================
+   WORKOUT ROUTINES — imported programs that fill Home's Workout of the day
+   ========================================================================== */
+
+const shortDay = (d) => store.dayLabel(d, { month: 'short', day: 'numeric' });
+
+function routineSummary(state) {
+  if (!state.programs.length) return 'Import a training program';
+  if (state.programs.length > 1) return `${state.programs.length} routines planned`;
+  const span = store.programSpan(state.programs[0].id);
+  return `${state.programs[0].name}${span.last ? ` · through ${shortDay(span.last)}` : ''}`;
+}
+
+function openRoutines() {
+  const state = store.get();
+  const close = sheet(`
+    <h3>Workout routines</h3>
+    <div class="lede">Import a program from a spreadsheet (.xlsx or .csv) and each day's workout lands on its date — on Home as the Workout of the day, and on the History calendar.</div>
+    ${state.programs.map((p) => {
+    const span = store.programSpan(p.id);
+    return `
+      <div class="wcard">
+        <div class="wc-body">
+          <div class="wc-name">${esc(p.name)}</div>
+          <div class="wc-sub">${span.first ? `${esc(shortDay(span.first))} – ${esc(shortDay(span.last))} · ${span.workouts} workout days` : 'Nothing planned'}</div>
+        </div>
+        <button class="wc-go danger-text" data-clearprog="${esc(p.id)}">Clear</button>
+      </div>`;
+  }).join('')}
+    <button class="btn primary" id="importRoutine" style="margin-top:10px">${icon('upload', 17)} Import workout routine</button>
+    <button class="btn ghost" id="closeRoutines">Close</button>`);
+
+  topModal().querySelectorAll('[data-clearprog]').forEach((b) => {
+    b.onclick = () => {
+      const p = state.programs.find((x) => x.id === b.dataset.clearprog);
+      if (!p || !confirm(`Clear "${p.name}"? Every workout it planned is removed from your calendar. Workouts you've already logged are kept.`)) return;
+      store.clearProgram(p.id);
+      close();
+      redraw();
+      toast({ glyph: 'calendar', ms: 3200, title: 'Routine cleared', body: `"${p.name}" is off your calendar.` });
+    };
+  });
+  el('importRoutine').onclick = () => {
+    /* The file picker has to open straight from the tap, or iOS blocks it. */
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      input.remove();
+      if (!file) return;
+      close();
+      let parsed;
+      try {
+        parsed = parseRoutine(await readTable(file));
+      } catch (err) {
+        alert(`Couldn't import that file.\n\n${err.message || err}`);
+        return;
+      }
+      openImportDialog(file.name, parsed);
+    };
+    input.click();
+  };
+  el('closeRoutines').onclick = close;
+}
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const weekday = (d) => store.parseKey(d).getDay();
+
+/** The menu after choosing a file: name, effective start date, and a summary. */
+function openImportDialog(fileName, parsed) {
+  const defaultStart = parsed.firstDate || store.todayKey();
+  const lastOffset = Math.max(...parsed.items.map((x) => x.offset));
+  const close = sheet(`
+    <h3>Import routine</h3>
+    <div class="lede">${parsed.items.length} workout items on ${parsed.days} days over ${parsed.weeks} weeks${parsed.firstDate ? `. The file starts ${esc(store.dayLabel(parsed.firstDate, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))}` : ''}.${parsed.skipped ? ` ${parsed.skipped} pre-program or already-completed ${parsed.skipped === 1 ? 'row was' : 'rows were'} skipped.` : ''}</div>
+    <div class="field">
+      <label>Routine name</label>
+      <input type="text" id="impName" value="${esc(programNameFrom(fileName))}" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Effective start date</label>
+      <input type="date" id="impStart" value="${esc(defaultStart)}">
+      <div class="help" id="impSpan"></div>
+    </div>
+    <button class="btn primary" id="impGo">Import</button>
+    <button class="btn ghost" id="impCancel">Cancel</button>`, { center: true });
+
+  const span = () => {
+    const start = el('impStart').value || defaultStart;
+    const end = shiftDay(start, lastOffset);
+    let msg = `Runs ${store.dayLabel(start, { weekday: 'short', month: 'short', day: 'numeric' })} to ${store.dayLabel(end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}.`;
+    const from = parsed.firstDate ? weekday(parsed.firstDate) : null;
+    if (from != null && weekday(start) !== from) {
+      msg += ` Every workout moves to a different weekday: ${WEEKDAY_NAMES[from]} sessions land on ${WEEKDAY_NAMES[weekday(start)]}s.`;
+    }
+    el('impSpan').textContent = msg;
+  };
+  span();
+  el('impStart').onchange = span;
+  el('impStart').oninput = span;
+
+  el('impGo').onclick = () => {
+    const start = el('impStart').value;
+    if (!start) { alert('Pick a start date first.'); return; }
+    const name = el('impName').value.trim() || programNameFrom(fileName);
+    const programId = store.newId();
+    const built = buildPlan(parsed, start, store.get().exercises, programId);
+    const program = { id: programId, name, startDay: start, createdAt: Date.now() };
+    el('impName').blur();
+    close();
+    const overlap = store.planOverlap(Object.keys(built.plan));
+    if (overlap.length) openOverlapDialog(overlap, (mode) => commitImport({ program, ...built }, mode));
+    else commitImport({ program, ...built }, 'add');
+  };
+  el('impCancel').onclick = close;
+}
+
+function openOverlapDialog(days, decide) {
+  const close = sheet(`
+    <h3>Dates already planned</h3>
+    <div class="lede">${days.length} of these dates already have a workout from another routine (${esc(shortDay(days[0]))}${days.length > 1 ? ` – ${esc(shortDay(days[days.length - 1]))}` : ''}). What should happen on those days?</div>
+    <button class="btn primary" id="ovReplace">Replace those days with the new routine</button>
+    <button class="btn" id="ovAdd">Add as additional workouts</button>
+    <button class="btn ghost" id="ovCancel">Cancel the import</button>`, { center: true });
+  el('ovReplace').onclick = () => { close(); decide('replace'); };
+  el('ovAdd').onclick = () => { close(); decide('add'); };
+  el('ovCancel').onclick = close;
+}
+
+function commitImport(payload, mode) {
+  store.importProgram(payload, mode);
+  const days = Object.keys(payload.plan).sort();
+  redraw();
+  toast({
+    glyph: 'calendar', tone: 'streak', ms: 4200,
+    title: 'Routine imported',
+    body: `${days.length} workout days, ${shortDay(days[0])} to ${shortDay(days[days.length - 1])}.${payload.newExercises.length ? ` Added ${payload.newExercises.length} new ${payload.newExercises.length === 1 ? 'exercise' : 'exercises'} to your library.` : ''}`,
+  });
 }
 
 function openAllRecent(state, unit) {
@@ -783,7 +936,8 @@ function logBlock(state, b, unit, done = false) {
       ${done ? '' : `
         <button class="bc-btn" data-cfg="${esc(b.id)}" aria-label="Edit">${icon('pencil', 14)}</button>
         <button class="bc-btn" data-del="${esc(b.id)}" aria-label="Remove">${icon('close', 14)}</button>`}
-    </div>`;
+    </div>${b.note ? `
+    <div class="bc-note">${esc(b.note)}</div>` : ''}`;
 
   if (b.type === 'straight') {
     const ex = exerciseById(state, b.exerciseId);

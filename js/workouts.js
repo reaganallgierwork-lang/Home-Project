@@ -497,35 +497,39 @@ export function parseDuration(text) {
 /** A one-line human summary of a block, for the workout list. */
 export function describeBlock(state, block, unit = 'lb') {
   const name = (id) => exerciseName(state, id);
+  const moves = (list) => (list || []).map((m) => `${m.reps ?? ''} ${name(m.exerciseId)}`.trim()).join(', ');
+  const withMoves = (head, list) => (moves(list) ? `${head} · ${moves(list)}` : head);
 
   if (block.type === 'straight') {
     const sets = block.sets || [];
     if (!sets.length) return name(block.exerciseId);
-    const allSame = sets.every((s) => s.weight === sets[0].weight && s.reps === sets[0].reps);
+    const one = (s) => (s.distance ? fmtDistance(s.distance) : s.seconds ? fmtDuration(s.seconds) : `${s.reps ?? '—'}`);
+    const allSame = sets.every((s) => s.weight === sets[0].weight && one(s) === one(sets[0]));
     if (allSame) {
       const w = sets[0].weight ? ` @ ${fmtWeight(sets[0].weight, unit)}` : '';
-      return `${sets.length} × ${sets[0].reps ?? '—'}${w}`;
+      return `${sets.length} × ${one(sets[0])}${w}`;
     }
-    return `${sets.length} sets · ${sets.map((s) => s.reps ?? '—').join('/')}`;
+    return `${sets.length} sets · ${sets.map(one).join('/')}`;
   }
 
   if (block.type === 'superset') {
     return `${block.rounds} rounds · ${block.items.map((i) => name(i.exerciseId)).join(' + ')}`;
   }
 
-  if (block.type === 'amrap') {
-    return `${block.minutes} min · ${block.movements.map((m) => `${m.reps ?? ''} ${name(m.exerciseId)}`.trim()).join(', ')}`;
-  }
-
+  if (block.type === 'amrap') return withMoves(`${block.minutes} min AMRAP`, block.movements);
   if (block.type === 'rft') {
-    return `${block.rounds} rounds · ${block.movements.map((m) => `${m.reps ?? ''} ${name(m.exerciseId)}`.trim()).join(', ')}`;
+    const head = `${block.rounds > 1 ? `${block.rounds} rounds for time` : 'For time'}${block.capMinutes ? `, ${block.capMinutes} min cap` : ''}`;
+    return withMoves(head, block.movements);
   }
-
-  if (block.type === 'emom') {
-    return `${block.minutes} min · ${block.movements.map((m) => `${m.reps ?? ''} ${name(m.exerciseId)}`.trim()).join(', ')}`;
-  }
+  if (block.type === 'emom') return withMoves(`${block.minutes} min EMOM`, block.movements);
 
   return '';
+}
+
+/** 3000 -> "3000 m", 5000 -> "5 km" (whole km only, so 2500 stays in metres). */
+export function fmtDistance(m) {
+  if (!Number.isFinite(m)) return '';
+  return m >= 5000 && m % 1000 === 0 ? `${m / 1000} km` : `${m} m`;
 }
 
 /** The block's headline — its own name if given, else the exercise/type. */

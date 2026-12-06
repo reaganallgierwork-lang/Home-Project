@@ -774,6 +774,54 @@ export function nextPlannedDay(day) {
   return Object.keys(state.plan).filter((d) => d > day).sort()[0] || null;
 }
 
+/** Dates in `days` that already have something planned. */
+export function planOverlap(days) {
+  return days.filter((d) => (state.plan[d] || []).length).sort();
+}
+
+/**
+ * Write an imported program into the plan.
+ *   mode 'replace': on dates that already have workouts, those are removed
+ *                   first, so only the new program's workout remains.
+ *   mode 'add':     the new workout is added alongside what's there.
+ * New exercises the import needed are added to the library in the same save.
+ * A program left with nothing planned (fully replaced) is dropped.
+ */
+export function importProgram({ program, plan, newExercises = [] }, mode = 'add') {
+  update((s) => {
+    newExercises.forEach((e) => { if (!s.exercises.some((x) => x.id === e.id)) s.exercises.push(e); });
+    Object.entries(plan).forEach(([day, list]) => {
+      const keep = mode === 'replace' ? [] : (s.plan[day] || []);
+      s.plan[day] = [...keep, ...list];
+    });
+    s.programs.push(program);
+    pruneEmptyPrograms(s);
+  });
+}
+
+/** Remove a program and every workout it planned, past and future. Workouts
+    you already logged from it stay in your history. */
+export function clearProgram(programId) {
+  update((s) => {
+    Object.keys(s.plan).forEach((day) => {
+      s.plan[day] = s.plan[day].filter((w) => w.programId !== programId);
+      if (!s.plan[day].length) delete s.plan[day];
+    });
+    s.programs = s.programs.filter((p) => p.id !== programId);
+  });
+}
+
+function pruneEmptyPrograms(s) {
+  const used = new Set(Object.values(s.plan).flat().map((w) => w.programId));
+  s.programs = s.programs.filter((p) => used.has(p.id));
+}
+
+/** A program's planned dates, workout count and first/last date. */
+export function programSpan(programId) {
+  const days = Object.keys(state.plan).filter((d) => state.plan[d].some((w) => w.programId === programId)).sort();
+  return { first: days[0] || null, last: days[days.length - 1] || null, workouts: days.length };
+}
+
 export function deleteTemplate(id) {
   update((s) => { s.templates = s.templates.filter((t) => t.id !== id); });
 }

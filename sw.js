@@ -10,7 +10,7 @@
    every phone to throw away the old copy and pull the new one.
    ========================================================================== */
 
-const CACHE = 'ascent-v38';
+const CACHE = 'ascent-v39';
 
 const FILES = [
   './',

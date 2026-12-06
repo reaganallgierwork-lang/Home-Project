@@ -300,9 +300,56 @@ once finished, it's marked **Done**. Past days you didn't log show **Not
 logged**. A day with nothing planned tells you the next date that has
 something.
 
-The plan is filled in by importing a training program (coming next: a
-spreadsheet laid out by week and day, placed onto the calendar from a start
-date). Until one is imported, the card says nothing is planned.
+The plan is filled in by importing a training program (see **Workout
+routines** below). Until one is imported, the card says nothing is planned.
+
+## Workout routines
+
+Train → **Workout routines** lists the programs you've imported, the dates
+each one covers, and a **Clear** button for each.
+
+**Import workout routine** takes an `.xlsx` or `.csv` file. The importer looks
+for the sheet with an **Exercise** column. It also needs either a **Date**
+column or **Week** + **Day** columns. It picks up these columns when present:
+Sets, Reps, Load, Prescription, Notes, Type, Block, Window and Order. Rows
+before Week 1 (e.g. Week = "Pre") and rows marked Completed are skipped.
+
+Before anything is saved you choose a **routine name** and an **effective
+start date**. The first workout lands on that date and the spacing between
+workouts is kept. The date defaults to the first date in the file. If the
+date you pick falls on a different weekday, you're warned that Monday
+sessions will move.
+
+If any of the new dates already hold a planned workout, you're asked to:
+
+- **Replace** — those dates get only the new routine's workout.
+- **Add as additional** — the new workout is added next to the existing one.
+
+Other dates are not touched. A routine that ends up with no workouts left is
+removed from the list.
+
+**Clear** deletes every planned workout from that routine, past and future.
+Workouts you've already logged from it stay in your history.
+
+How rows become workouts:
+
+| In the sheet | In the app |
+|---|---|
+| Sets + numeric reps (`5`, `6/side`), optional load | Straight sets, e.g. 5 × 6 @ 205 lb |
+| Reps as distance (`3000m`, `4 x 500m`, `5km`) | Distance sets, e.g. 4 × 500 m |
+| "AMRAP" in the prescription | AMRAP block with its minutes |
+| "EMOM" in the prescription | EMOM block with its minutes |
+| Anything else (circuits, chippers, tests) | A for-time block; rounds and cap are read from text such as "5 rounds" or "cap 15 min" |
+
+Each block keeps the original prescription and coaching note. They show on
+the Workout of the day card, on the calendar preview, and while you log.
+Exercises are matched to your library by name. Any that aren't found are
+created.
+
+**Calendar preview.** On History → Calendar, days with a planned workout have
+a dot. You can page forward into future months as far as the routine runs.
+Tapping a day shows a **Planned workout** preview along with everything else
+logged that day.
 
 ## The Train tab
 
@@ -671,6 +718,7 @@ node calorie-budget.test.mjs  # 34 checks — the calorie budget habit and its s
 node nutrition.test.mjs       # 47 checks — food log, linked habits, backup sanitizing
 node cycle.test.mjs           # 59 checks — the private tracker: encryption and phase math
 node chart.test.mjs           # 16 checks — chart axis selection
+node importer.test.mjs        # 46 checks — spreadsheet import, start date, replace/add overlap, clearing a routine
 ```
 
-Needs Node.js installed. All 453 should pass.
+Needs Node.js installed. All 499 should pass.

@@ -840,6 +840,10 @@ a { color: var(--gold); }
 .wod-list li span { color: var(--muted); text-align: right; }
 .wod .btn { margin-top: 4px; }
 .wod.empty-wod { padding-top: 12px; padding-bottom: 12px; }
+.wod-list li { flex-wrap: wrap; }
+.wod-list li .wod-note { flex-basis: 100%; color: var(--faint); font-size: 12px; text-align: left; line-height: 1.45; }
+.bc-note { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 2px 0 10px; padding-left: 2px; }
+.wc-go.danger-text { color: var(--danger); }
 .card.resume .rz { flex: 1; min-width: 0; }
 .card.resume .rz b { display: block; font-size: 15px; }
 .card.resume .rz span { font-size: 10px; color: var(--gold); font-weight: 650; text-transform: uppercase; letter-spacing: .1em; }
@@ -1082,6 +1086,12 @@ a { color: var(--gold); }
   width: 5px; height: 5px; border-radius: 50%; background: var(--gold);
 }
 .cal .cell .wdot.haspic { box-shadow: 0 0 0 2.5px rgba(212,175,55,.32); }
+/* planned-workout mark: a small gold ring in the corner, on future days too */
+.cal .cell .pdot {
+  position: absolute; top: 3px; right: 3px; width: 6px; height: 6px;
+  border-radius: 50%; border: 1.5px solid var(--gold);
+}
+.cal .cell.future.planned { opacity: .75; }
 
 /* the day-detail sheet's weight readout */
 .day-weight { display: flex; align-items: center; gap: 12px; padding: 4px 0; }

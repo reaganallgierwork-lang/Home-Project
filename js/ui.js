@@ -185,7 +185,7 @@ function wodCard(state, day, isToday) {
     if (sess) action = `<button class="btn ${sess.finishedAt ? 'ghost' : 'primary'}" data-wod-open="${esc(sess.id)}">${sess.finishedAt ? 'View workout' : 'Continue'}</button>`;
     else if (day === today) action = `<button class="btn primary" data-wod-start="${esc(w.id)}" data-wod-day="${esc(day)}">${icon('plus', 17)} Start this workout</button>`;
     const lines = w.blocks.slice(0, 8).map((b) => `
-        <li><b>${esc(blockTitle(state, b))}</b><span>${esc(describeBlock(state, b, unit))}</span></li>`).join('');
+        <li><b>${esc(blockTitle(state, b))}</b><span>${esc(describeBlock(state, b, unit))}</span>${b.note ? `<div class="wod-note">${esc(b.note)}</div>` : ''}</li>`).join('');
     return `
     <div class="card wod ${sess?.finishedAt ? 'done' : ''}">
       <div class="wod-head">
@@ -811,10 +811,20 @@ function renderProgress(state) {
 
 function prevKey(k) { const [y, m] = k.split('-').map(Number); const d = new Date(y, m - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
 function nextKey(k) { const [y, m] = k.split('-').map(Number); const d = new Date(y, m, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
-function ensureMonth() {
+/* The calendar can look ahead as far as the training plan goes, so future
+   planned workouts can be previewed; past that, it stops at this month. */
+function ensureMonth(allowPlanned = false) {
   const now = store.monthOf(store.todayKey());
-  if (viewMonth > now) viewMonth = now;
-  if (!R.months[viewMonth]) viewMonth = now;
+  const planEnd = allowPlanned ? Object.keys(store.get().plan || {}).sort().pop() : null;
+  const max = planEnd && store.monthOf(planEnd) > now ? store.monthOf(planEnd) : now;
+  if (viewMonth > max) viewMonth = max;
+  if (viewMonth <= now && !R.months[viewMonth]) viewMonth = now;
+}
+
+/** A month the score engine hasn't reached yet (the future) — just its days. */
+function futureMonth(key) {
+  const n = store.daysInMonth(key);
+  return { key, days: Array.from({ length: n }, (_, i) => `${key}-${String(i + 1).padStart(2, '0')}`) };
 }
 
 /** The multi-month prestige progress strip. */
@@ -863,7 +873,7 @@ function renderHistory(state) {
     </div>`).join('');
 
   /* month calendar */
-  const m = R.months[viewMonth] || R.month;
+  const m = R.months[viewMonth] || (viewMonth > store.monthOf(R.endDay) ? futureMonth(viewMonth) : R.month);
   const firstDow = (store.parseKey(m.days[0]).getDay() + 6) % 7;
   const cells = [
     ...Array(firstDow).fill('<div></div>'),
@@ -879,9 +889,10 @@ function renderHistory(state) {
         : '';
       const bw = state.bodyLog?.[dk];
       const dot = bw ? `<span class="wdot ${bw.photo ? 'haspic' : ''}"></span>` : '';
-      return `<div class="cell dayclick ${r?.anyLogged ? 'has' : ''} ${dk === R.endDay ? 'today' : ''} ${future ? 'future' : ''}" style="${bg}"
+      const planned = (state.plan?.[dk] || []).length ? '<span class="pdot"></span>' : '';
+      return `<div class="cell dayclick ${r?.anyLogged ? 'has' : ''} ${dk === R.endDay ? 'today' : ''} ${future ? 'future' : ''} ${planned ? 'planned' : ''}" style="${bg}"
                 data-day="${dk}"
-                title="${store.dayLabel(dk)} — ${round(r?.total || 0)} pts${bw ? ' · weight logged' : ''}">${+dk.slice(8)}${dot}</div>`;
+                title="${store.dayLabel(dk)} — ${round(r?.total || 0)} pts${bw ? ' · weight logged' : ''}${planned ? ' · workout planned' : ''}">${+dk.slice(8)}${dot}${planned}</div>`;
     }),
   ].join('');
 
@@ -917,13 +928,13 @@ function renderHistory(state) {
         ${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<div class="dow">${d}</div>`).join('')}
         ${cells}
       </div>
-      <div class="hint" style="margin-top:11px">Brighter gold means a bigger share of that day's points. A dot marks a day you logged your weight — a halo means a photo too. Tap any day to see it.</div>
+      <div class="hint" style="margin-top:11px">Brighter gold means a bigger share of that day's points. A dot marks a day you logged your weight — a halo means a photo too. A ring in the corner means a workout is planned. Tap any day to see it.</div>
     </div>
     <div class="section-title">Month by month</div>
     ${monthList}`;
 
-  el('calPrev').onclick = () => { viewMonth = prevKey(viewMonth); ensureMonth(); renderHistory(store.get()); };
-  el('calNext').onclick = () => { viewMonth = nextKey(viewMonth); ensureMonth(); renderHistory(store.get()); };
+  el('calPrev').onclick = () => { viewMonth = prevKey(viewMonth); ensureMonth(true); renderHistory(store.get()); };
+  el('calNext').onclick = () => { viewMonth = nextKey(viewMonth); ensureMonth(true); renderHistory(store.get()); };
   document.querySelectorAll('#screen-history .cal .cell[data-day]').forEach((c) => {
     c.onclick = () => openDayDetail(store.get(), c.dataset.day);
   });
@@ -942,6 +953,29 @@ function habitStatusText(h, row, settings) {
   return row.success ? 'Done' : 'Not done';
 }
 
+/** The plan's workout(s) for a day, laid out for reading — every block with
+    its sets and the written notes from the program. */
+function plannedPreview(state, dk) {
+  const unit = state.settings.weightUnit || 'lb';
+  const list = state.plan?.[dk] || [];
+  if (!list.length) return '<div class="hint" style="margin-bottom:10px">Nothing planned this day.</div>';
+  return list.map((w) => {
+    const program = state.programs.find((p) => p.id === w.programId);
+    const sess = state.sessions.find((x) => x.planId === w.id);
+    const status = sess?.finishedAt ? 'Done' : sess ? 'In progress' : '';
+    return `
+      <div class="card wod tight">
+        <div class="wod-head">
+          <b>${esc(w.name)}</b>
+          <span>${[program ? esc(program.name) : '', esc(w.note), status].filter(Boolean).join(' · ')}</span>
+        </div>
+        <ul class="wod-list">${w.blocks.map((b) => `
+          <li><b>${esc(blockTitle(state, b))}</b><span>${esc(describeBlock(state, b, unit))}</span>${b.note ? `<div class="wod-note">${esc(b.note)}</div>` : ''}</li>`).join('')}
+        </ul>
+      </div>`;
+  }).join('');
+}
+
 /** A day tapped on the History calendar: what you accomplished — habits,
     any workout, your weight entry if there is one — with one-tap jumps into
     each so this doubles as a way back into the day itself. */
@@ -951,9 +985,13 @@ function openDayDetail(state, dk) {
   const isFuture = dk > R.endDay;
   const unit = state.settings.weightUnit || 'lb';
 
+  const plannedBit = plannedPreview(state, dk);
+
   const close = modal(isFuture ? `
     <h3>${esc(store.dayLabel(dk, { weekday: 'long', month: 'long', day: 'numeric' }))}</h3>
-    <div class="hint">This day hasn't happened yet.</div>
+    <div class="hint" style="margin-bottom:6px">This day hasn't happened yet.</div>
+    <div class="section-title">Planned workout</div>
+    ${plannedBit}
     <button class="btn ghost" id="dayClose" style="margin-top:14px">Close</button>` : (() => {
     const habitsById = Object.fromEntries(state.habits.map((h) => [h.id, h]));
     const headline = r && r.rows.length
@@ -1016,6 +1054,9 @@ function openDayDetail(state, dk) {
       <div class="hint" style="margin-bottom:14px">${headline}</div>
 
       ${habitRows ? `<div class="section-title" style="margin-top:0">Habits</div>${habitRows}` : ''}
+
+      <div class="section-title">Planned workout</div>
+      ${plannedBit}
 
       <div class="section-title">Workout</div>
       ${sessionRows || '<div class="hint" style="margin-bottom:10px">No workout logged this day.</div>'}
@@ -1160,7 +1201,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 38</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 39</div>`;
 
   const close = modal(body);
 
