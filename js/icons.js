@@ -86,6 +86,11 @@ const PATHS = {
   trophy: 'M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8.5 21h7',
   ruler: 'M3 15L15 3l6 6L9 21zM7 11l2 2M11 7l2 2M10.5 14.5l2 2',
   box: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v10',
+  /* added with the brand board — each has a painted medallion (brand.js) */
+  snowflake: 'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3.5 10.6l3.4-.9-.9-3.4M20.5 13.4l-3.4.9.9 3.4M3.5 13.4l3.4.9-.9 3.4M20.5 10.6l-3.4-.9.9-3.4',
+  cross: 'M12 2.5v19M6 8h12',
+  skull: 'M12 3a8 8 0 00-8 8c0 2.6 1.2 4.6 3 5.8V20h10v-3.2c1.8-1.2 3-3.2 3-5.8a8 8 0 00-8-8zM9 13.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM15 13.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM10.5 20v-2M13.5 20v-2',
+  ring: 'M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v3M12 19v3M2 12h3M19 12h3',
 };
 
 /* These read better filled than stroked. */
@@ -97,7 +102,7 @@ export const PICKER_ICONS = [
   'target', 'star', 'flame', 'heart', 'sun', 'run', 'mountain', 'brain',
   'phoneOff', 'cameraOff', 'leaf', 'coffee', 'pill', 'note', 'wallet',
   'users', 'award', 'zap', 'compass', 'anchor', 'feather', 'clock', 'trophy',
-  'check', 'calendar', 'box', 'ruler',
+  'check', 'calendar', 'box', 'ruler', 'snowflake', 'cross', 'skull', 'ring',
 ];
 
 /* Old saves used emoji. This maps the ones the app shipped with — plus common
@@ -111,7 +116,7 @@ export const EMOJI_TO_ICON = {
   '📖': 'book', '📕': 'book', '📗': 'book', '📘': 'book', '✝️': 'book',
   '🥩': 'utensils', '🍗': 'utensils', '🍖': 'utensils', '🍽️': 'utensils', '🥚': 'utensils',
   '💧': 'droplet', '🚰': 'droplet', '🥤': 'droplet',
-  '⭐': 'star', '🌟': 'star', '✨': 'star',
+  '❄️': 'snowflake', '🧊': 'snowflake', '✝': 'cross', '💀': 'skull', '⭐': 'star', '🌟': 'star', '✨': 'star',
   '🔥': 'flame', '🎯': 'target', '❤️': 'heart', '☀️': 'sun', '🧠': 'brain',
   '📱': 'phoneOff', '📷': 'cameraOff', '📸': 'cameraOff',
   '🌿': 'leaf', '☕': 'coffee', '💊': 'pill', '📝': 'note', '💰': 'wallet',

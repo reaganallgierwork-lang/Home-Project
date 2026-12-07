@@ -12,6 +12,8 @@
    without their gradients bleeding into each other.
    ========================================================================== */
 
+import { badgeImg } from './brand.js';
+
 let uid = 0;
 const nid = () => `b${(uid += 1)}`;
 
@@ -283,6 +285,10 @@ const ART = { bronze, steel, gold, platinum, prismatic, comeback, ember, aurora,
  * @param {boolean} dim  render greyed-out (not yet earned)
  */
 export function renderBadge(art, size = 84, dim = false) {
+  /* The brand board's painted badges come first; the drawn SVGs below stay
+     as the fallback for any art key the board has no painting for. */
+  const painted = badgeImg(art, size, dim);
+  if (painted) return painted;
   const fn = ART[art] || bronze;
   return `<svg class="badge-svg${dim ? ' is-locked' : ''}" viewBox="0 0 100 100" width="${size}" height="${size}"
     role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${fn()}</svg>`;

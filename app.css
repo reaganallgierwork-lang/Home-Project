@@ -8,7 +8,8 @@
    ========================================================================== */
 
 /* ----------------------------------------------------------------------------
-   ASCENT — onyx, steel and gold.
+   ASCENT — the brand board: warm black, smoked steel, burnished gold,
+   blood red and parchment, with painted art cut from the board itself.
 
    The app is deliberately dark only. This is a brand decision, not an
    oversight: the whole identity is gold on near-black, and a light rendering
@@ -18,57 +19,70 @@
 :root {
   color-scheme: dark;
 
-  /* surfaces, darkest to lightest */
-  --bg:        #0B0D11;   /* ONYX  — the page */
-  --bg-2:      #10131A;   /* sheets */
-  --card:      #151920;   /* cards */
-  --card-2:    #1E222A;   /* SLATE — inputs, wells, inactive fills */
-  --line:      #262B35;   /* hairlines */
-  --line-2:    #333945;   /* a step brighter, for focused edges */
+  /* ---- the brand board's swatches ----------------------------------------
+     Sampled from the board: warm black, smoked steel, burnished gold, blood
+     red and parchment. Surfaces lean warm — the board has no cool greys. */
+  --bg:        #0A0807;   /* WARM BLACK — the page */
+  --bg-2:      #110D0B;   /* sheets */
+  --card:      #15100D;   /* cards */
+  --card-2:    #1D1713;   /* wells, inputs, inactive fills */
+  --line:      #2C231C;   /* hairlines */
+  --line-2:    #3F3226;   /* a step brighter, for focused edges */
 
-  /* ink */
-  --text:      #F2F4F7;
-  --muted:     #98A0AC;
-  --faint:     #626A78;
+  /* ink — parchment, not paper white */
+  --text:      #EFE5D6;
+  --muted:     #A89A88;
+  --faint:     #75685A;
 
-  /* metals */
-  --gold:      #D4AF37;   /* the signal colour, everywhere */
-  --gold-hi:   #F0D67A;   /* highlight end of a gold gradient */
-  --gold-lo:   #B8860B;   /* BRONZE — shadow end */
-  --steel:     #A7ADB5;
-  --steel-lo:  #6E757F;
-  --ember:     #E08A2E;   /* streaks, and only streaks */
-  --danger:    #C2564A;   /* destructive actions only */
+  /* metals and fire */
+  --gold:      #D9A24A;   /* BURNISHED GOLD — the signal colour */
+  --gold-hi:   #F7D994;   /* highlight end of a gold gradient */
+  --gold-lo:   #8A5A1F;   /* bronze shadow end */
+  --steel:     #8F877E;   /* SMOKED STEEL */
+  --steel-lo:  #5B534C;
+  --ember:     #E0672A;   /* streak fire */
+  --blood:     #A3201E;   /* BLOOD RED — locks, the Discipline rune */
+  --parch:     #D9C4A3;   /* PARCHMENT */
+  --quest:     #6FCB4B;   /* a completed quest's tick, as on the board */
+  --danger:    #C8432F;
 
-  /* legacy aliases, so older rules keep working while everything is
-     restyled — all now point at the metal palette */
   --accent:    var(--gold);
   --accent-2:  var(--gold-lo);
   --good:      var(--gold);
   --cool:      var(--steel);
   --violet:    var(--steel);
 
-  --dot-miss:  #2E343E;   /* a missed day: present, never alarming */
+  --dot-miss:  #2A211B;
 
-  /* Chart marks. Validated — not eyeballed — against the #151920 card for
-     lightness band, chroma floor and 3:1 contrast. Bronze is the board's own
-     swatch and passes every check; the brighter gold does not (too light for
-     the dark band) and is reserved for text and UI accents. */
-  --series-1:  #B8860B;
-  /* A cool blue reads as unmistakably "the other line" against a chart built
-     entirely from warm gold/bronze — no risk of confusing it with the
-     primary series, streak flames, or anything else the app colours gold. */
+  /* Chart marks — bronze reads on the warm card, and the one cool blue keeps
+     a second overlaid line unmistakable against everything gold. */
+  --series-1:  #C08A35;
   --series-2:  #4EA1D3;
-  --grid:      #21262F;
+  --grid:      #241C16;
 
-  --radius:    14px;
-  --radius-lg: 18px;
+  --radius:    10px;
+  --radius-lg: 12px;
   --pad:       16px;
-  --shadow:    0 12px 32px rgba(0,0,0,.55);
-  --tabbar:    72px;
+  --shadow:    0 12px 28px rgba(0,0,0,.6);
+  --tabbar:    74px;
 
-  /* the gold gradient used on primary actions and rules */
-  --gold-grad: linear-gradient(135deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo));
+  /* type */
+  --f-display: 'Cinzel', 'Trajan Pro', 'Times New Roman', Georgia, serif;
+  --f-label:   'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+
+  /* a beveled gold plate: light top edge, darker waist, warm bottom — the
+     board's ACCEPT QUEST button */
+  --gold-grad: linear-gradient(180deg, #F9DF9E 0%, #E6B45E 30%, #B8782A 58%, #D49A47 82%, #F0C677 100%);
+  /* a gold edge that catches light top-left and falls into shadow */
+  --frame: linear-gradient(155deg, rgba(247,217,148,.62), rgba(150,100,40,.32) 32%, rgba(70,50,32,.55) 62%, rgba(217,162,74,.5));
+  --frame-hot: linear-gradient(155deg, #F7D994, #A8702A 38%, #5E3F1C 64%, #E2AD55);
+  --plate: linear-gradient(180deg, #1B1511, #100C0A);
+  /* film grain, so flat fills read as metal and stone instead of plastic */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .6 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* chamfered corners — the board's plaques and buttons */
+  --cut: 9px;
+  --oct: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  --hex: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -115,14 +129,18 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 a { color: var(--gold); }
 
 /* ---- display type ----------------------------------------------------------
-   Anton for anything that should hit hard: screen titles, hero figures, the
-   big numbers on stat tiles. It's a condensed grotesque, so it stays compact
-   at large sizes. Everything else is Inter.
+   Cinzel — the board's carved capitals — for titles and the wordmark voice.
+   Barlow Condensed for numbers and small labels. Inter for running text.
    -------------------------------------------------------------------------- */
-.display, .hero, h1, .ring .val b, .tile b, .stat b, .streak .count b,
-.stepper b, .chart-readout b {
-  font-family: 'Anton', 'Haettenschweiler', 'Arial Narrow', Impact, sans-serif;
-  font-weight: 400;
+.display, h1 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+/* Big numbers: the board sets them in a tall condensed sans. */
+.hero, .ring .val b, .tile b, .stat b, .streak .count b, .stepper b, .chart-readout b {
+  font-family: var(--f-label);
+  font-weight: 600;
   letter-spacing: .01em;
 }
 
@@ -626,7 +644,7 @@ a { color: var(--gold); }
 @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
 .modal h3 {
   font-size: 20px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .02em;
-  font-family: 'Anton','Haettenschweiler','Arial Narrow',Impact,sans-serif; font-weight: 400;
+  font-family: var(--f-display); font-weight: 700;
 }
 .modal .lede { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; line-height: 1.5; }
 
@@ -1113,3 +1131,533 @@ a { color: var(--gold); }
 .badge-cell .bwhen { font-size: 9.5px; color: var(--faint); margin-top: 3px; text-transform: uppercase; letter-spacing: .06em; }
 .badge-cell.meta { border-color: rgba(212,175,55,.35); background: linear-gradient(180deg, rgba(212,175,55,.07), transparent), var(--card); }
 .badge-hero h2 { text-transform: uppercase; letter-spacing: .04em; font-size: 17px; }
+
+/* ============================================================================
+   BRAND LAYER — the dark-fantasy board, applied over the components above.
+   Kept as one block at the end so every rule here reads as "the board says
+   so" and the structural rules above stay untouched.
+   ========================================================================== */
+
+/* ---- the page: warm black, an ember glow from below, a vignette, grain ---- */
+body {
+  background-color: var(--bg);
+  background-image:
+    var(--grain),
+    radial-gradient(120% 60% at 50% -8%, rgba(217,162,74,.10), transparent 60%),
+    radial-gradient(90% 50% at 50% 112%, rgba(160,52,20,.16), transparent 62%),
+    radial-gradient(140% 100% at 50% 40%, transparent 55%, rgba(0,0,0,.55));
+  background-attachment: fixed;
+}
+::selection { background: rgba(217,162,74,.35); color: #fff; }
+
+/* gold-gradient type for titles, as the board's engraved headings */
+.topbar h1, .modal h3, .badge-hero h2 {
+  font-family: var(--f-display); font-weight: 800; letter-spacing: .08em;
+  background: linear-gradient(180deg, #FBE6B0 0%, #E3AE57 46%, #9C6421 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0,0,0,.7));
+}
+.topbar h1 { font-size: 24px; }
+.topbar {
+  margin: 0 calc(var(--pad) * -1); padding-left: var(--pad); padding-right: var(--pad);
+  background: linear-gradient(rgba(10,8,7,.94) 68%, rgba(10,8,7,0));
+}
+.topbar .sub { font-family: var(--f-label); font-size: 12.5px; letter-spacing: .2em; color: var(--muted); }
+
+/* condensed small caps — labels, tabs, chips */
+.section-title, .tile span, .stat span, .streak .count span, .bc-t span,
+.tabbar button, .pick-head, .habit .meta, .hero-sub, .field label, .pill,
+.plan-week, .chart-readout span, .data-table th {
+  font-family: var(--f-label); letter-spacing: .16em;
+}
+.field label { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+
+/* ---- section titles: a gold rule ending in a struck diamond ---- */
+.section-title {
+  font-size: 13px; font-weight: 700; color: var(--parch); margin: 26px 2px 12px; gap: 12px;
+}
+.section-title::before {
+  content: ''; width: 9px; height: 9px; flex: none; transform: rotate(45deg);
+  background: linear-gradient(135deg, var(--gold-hi), var(--gold-lo));
+  box-shadow: 0 0 8px rgba(217,162,74,.45);
+}
+.section-title::after {
+  height: 1px; background: linear-gradient(90deg, rgba(217,162,74,.6), rgba(217,162,74,.12) 70%, transparent);
+}
+
+/* ---- framed surfaces: dark plate, gold edge lit from the top-left ---- */
+.card, .habit, .streak, .wcard, .tier-row, .badge-cell, .block-card, .picker,
+.type-item, .notice, .toast, .compare-chip, .weight-row, .pick-item {
+  position: relative;
+  background: var(--grain), var(--plate) padding-box, var(--frame) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(247,217,148,.06);
+}
+.card { border-radius: 6px; }
+.habit, .streak, .wcard, .tier-row, .block-card, .picker, .type-item,
+.notice, .compare-chip, .weight-row, .pick-item { border-radius: 5px; }
+
+/* the inner second hairline the board's plaques carry */
+.card::before, .tier-row::before, .badge-cell::before {
+  content: ''; position: absolute; inset: 3px; border-radius: 4px; pointer-events: none;
+  border: 1px solid rgba(217,162,74,.10);
+}
+
+.tile, .stat, .cal .cell, .seg, .scale button, .search {
+  background: linear-gradient(180deg, #1A1410, #0F0C0A) padding-box,
+              linear-gradient(180deg, rgba(217,162,74,.30), rgba(90,62,32,.30)) border-box;
+  border: 1px solid transparent;
+}
+.tile, .stat { border-radius: 5px; box-shadow: inset 0 1px 0 rgba(247,217,148,.05); }
+.tile b, .stat b { color: var(--gold-hi); text-shadow: 0 0 14px rgba(217,162,74,.25); }
+.stat b { font-size: 28px; }
+
+/* ---- inputs ---- */
+.field input[type=text], .field input[type=number], .field input[type=date],
+.field select, .field textarea, .set-row input, .ss-in input, .res-row input, .search {
+  background: linear-gradient(180deg, #0C0907, #15100D);
+  border: 1px solid var(--line-2); border-radius: 4px;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.6);
+}
+.field input:focus, .field select:focus, .field textarea:focus, .set-row input:focus, .search:focus {
+  outline: none; border-color: var(--gold);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 3px rgba(217,162,74,.16);
+}
+
+/* ---- buttons: the board's beveled gold plate and its outlined twin ----
+   Chamfered corners via clip-path. A clip would cut a border off the
+   corners, so the edge is the element's own fill and the face is an inset
+   ::before clipped to the same octagon — the gold shows on every facet. */
+.btn {
+  position: relative; isolation: isolate;
+  font-family: var(--f-label); font-weight: 700; text-transform: uppercase; letter-spacing: .18em;
+  font-size: 15px; border-radius: 0; border: none; clip-path: var(--oct);
+  background: linear-gradient(180deg, #EBC172, #6E4718 52%, #C08A3A);
+  color: var(--gold-hi); text-shadow: 0 1px 0 rgba(0,0,0,.8);
+}
+.btn::before {
+  content: ''; position: absolute; inset: 1.5px; z-index: -1; pointer-events: none; clip-path: var(--oct);
+  background: var(--grain), radial-gradient(120% 90% at 50% 0%, rgba(217,162,74,.12), transparent 60%),
+              linear-gradient(180deg, #1D1612, #0C0908);
+}
+.btn.primary {
+  background: linear-gradient(180deg, #FFF1C8, #B07A2E 50%, #5C3A10);
+  color: #1A1006; text-shadow: 0 1px 0 rgba(255,236,190,.55);
+}
+.btn.primary::before {
+  background:
+    linear-gradient(180deg, rgba(255,250,230,.38), rgba(255,250,230,0) 42%, rgba(80,46,10,.22) 58%, rgba(255,240,200,.18)),
+    var(--gold-grad);
+}
+.btn.ghost { background: linear-gradient(180deg, rgba(217,162,74,.55), rgba(70,50,30,.6)); color: var(--muted); }
+.btn.ghost::before { background: linear-gradient(180deg, #15100D, #0B0807); }
+.btn.danger { background: linear-gradient(180deg, #E06A52, #5E1712); color: #F08A74; }
+.btn.danger::before { background: radial-gradient(120% 90% at 50% 0%, rgba(200,60,40,.14), transparent 60%), linear-gradient(180deg, #1C0E0C, #0C0706); }
+.btn.frame { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; padding: 14px; }
+.btn:disabled { filter: grayscale(.7) brightness(.7); }
+
+.icon-btn {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #241B14, #0C0908) padding-box,
+              linear-gradient(160deg, #E8BB69, #5A3B17 60%, #B07E35) border-box;
+  border: 1px solid transparent; color: var(--gold);
+  box-shadow: 0 4px 12px rgba(0,0,0,.6), inset 0 1px 0 rgba(247,217,148,.12);
+}
+
+/* ---- segmented controls ---- */
+.seg { border-radius: 5px; padding: 3px; }
+.seg button { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .12em; font-weight: 600; border-radius: 3px; }
+.seg button.on {
+  background: linear-gradient(180deg, #3A2A18, #1E160F); color: var(--gold-hi);
+  box-shadow: inset 0 0 0 1px rgba(217,162,74,.55), 0 2px 6px rgba(0,0,0,.5);
+}
+
+/* ---- habit rows: the board's Daily Quests list ---- */
+.habit { padding: 11px 12px; gap: 11px; }
+.habit .emoji { width: auto; min-width: 40px; }
+.habit .name { font-weight: 650; font-size: 15px; color: var(--text); }
+.habit .meta { font-size: 12px; letter-spacing: .12em; }
+.habit.done {
+  background: var(--grain),
+    linear-gradient(90deg, rgba(111,203,75,.07), transparent 46%) padding-box,
+    var(--plate) padding-box,
+    linear-gradient(155deg, rgba(150,215,110,.5), rgba(70,50,32,.5) 50%, rgba(217,162,74,.45)) border-box;
+  box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 3px 0 0 rgba(111,203,75,.75);
+}
+.habit.boosted { box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 3px 0 0 var(--ember); }
+.habit.done .name { color: var(--parch); }
+.q-pts {
+  flex: none; font-family: var(--f-label); font-weight: 700; font-size: 17px; color: var(--gold);
+  line-height: 1; text-align: right; text-shadow: 0 0 10px rgba(217,162,74,.25);
+}
+.q-pts i { display: block; font-style: normal; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); margin-top: 2px; }
+.q-pts.up { color: var(--ember); }
+
+/* the round quest tick — empty socket, green when the quest is done */
+.check {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #17120F, #080606) padding-box,
+              linear-gradient(160deg, #8C6A3E, #2E2219 60%, #6B4E2A) border-box;
+  border: 1.5px solid transparent;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.75);
+}
+.check .ic { width: 20px; height: 20px; }
+.check.on {
+  color: #0B1A06;
+  background: radial-gradient(circle at 45% 32%, #C3F59A, #6FCB4B 45%, #2F7A1E) padding-box,
+              linear-gradient(160deg, #E4FFCB, #2B5E1B) border-box;
+  box-shadow: 0 0 14px rgba(111,203,75,.45), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.scale button { border-radius: 4px; font-family: var(--f-label); font-weight: 700; font-size: 15px; }
+.scale button.on { background: var(--gold-grad); box-shadow: 0 0 10px rgba(217,162,74,.35); }
+.counter .ctr-btn {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #241B14, #0C0908) padding-box,
+              linear-gradient(160deg, #D9A24A, #5A3B17) border-box;
+  border: 1px solid transparent; color: var(--gold);
+}
+.tick { border-radius: 50%; }
+.tick.on {
+  color: #0B1A06; background: radial-gradient(circle at 45% 32%, #C3F59A, #6FCB4B 45%, #2F7A1E);
+  box-shadow: 0 0 10px rgba(111,203,75,.4);
+}
+
+/* ---- bars: a sunk channel holding molten gold ---- */
+.bar {
+  height: 8px; border-radius: 2px;
+  background: linear-gradient(180deg, #050403, #17110D);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 0 0 1px rgba(217,162,74,.18);
+}
+.bar > i {
+  border-radius: 1px;
+  background: linear-gradient(180deg, #FCE3A6, #DFA54C 50%, #9A621F);
+  box-shadow: 0 0 8px rgba(226,170,80,.55);
+}
+.bar.good > i { background: linear-gradient(180deg, #FCE3A6, #DFA54C 50%, #9A621F); }
+.bar.ember > i { background: linear-gradient(180deg, #FFB27A, #E0672A 55%, #8A2A10); box-shadow: 0 0 8px rgba(224,103,42,.55); }
+
+/* ---- streak cards ---- */
+.streak .count b { font-size: 32px; }
+.streak.hot .count b {
+  background: linear-gradient(180deg, #FFE2A0, #E89A3C 60%, #B4511C);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 8px rgba(224,103,42,.35));
+}
+.dots i { border-radius: 1px; }
+.dots i.hit { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); box-shadow: 0 0 4px rgba(217,162,74,.5); }
+.ms-mini { flex: none; width: 34px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+
+/* ---- tier rows and badges ---- */
+.tier-row.reached {
+  background: var(--grain), linear-gradient(120deg, rgba(217,162,74,.10), transparent 55%) padding-box,
+    var(--plate) padding-box, var(--frame-hot) border-box;
+}
+.tier-row.next { box-shadow: 0 0 0 1px rgba(217,162,74,.25), 0 0 22px rgba(217,162,74,.18), 0 10px 24px rgba(0,0,0,.55); }
+.tier-row .name { font-family: var(--f-display); letter-spacing: .08em; }
+.badge-img { object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.65)); }
+.badge-img.is-locked { filter: grayscale(1) brightness(.4) contrast(1.1); opacity: .6; }
+.badge-cell { border-radius: 5px; }
+.badge-cell .bname { font-family: var(--f-display); font-size: 11.5px; letter-spacing: .08em; color: var(--parch); }
+.pill { border-radius: 3px; font-weight: 700; }
+
+/* ---- habit medallions ---- */
+.medal { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.7)); }
+.medal-frame {
+  display: grid; place-items: center; border-radius: 50%; color: var(--gold-hi);
+  background: radial-gradient(circle at 50% 35%, #3A2C1E, #120D0A 70%) padding-box,
+              conic-gradient(from 200deg, #F7D994, #7A4F1C, #D9A24A, #4C3215, #F2C877, #7A4F1C, #F7D994) border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 3px 8px rgba(0,0,0,.7), inset 0 0 8px rgba(0,0,0,.8);
+}
+.medal-frame .ic { filter: drop-shadow(0 1px 0 rgba(0,0,0,.8)); }
+.picker-row .icon-btn { border-radius: 5px; }
+.icon-pick img { width: 38px; height: 38px; object-fit: contain; }
+.icon-pick.on { background: radial-gradient(circle, rgba(217,162,74,.22), transparent 70%); border-color: var(--gold); }
+
+/* ---- tab bar: a dark strip under a gold hairline, the live tab framed ---- */
+.tabbar {
+  background: linear-gradient(180deg, rgba(24,18,14,.96), rgba(8,6,5,.98));
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(217,162,74,.7), transparent) 1;
+  box-shadow: 0 -10px 30px rgba(0,0,0,.6);
+}
+.tabbar button { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; color: var(--faint); border-radius: 3px; }
+.tabbar button.active {
+  color: var(--gold-hi);
+  background: linear-gradient(180deg, rgba(217,162,74,.16), rgba(217,162,74,.02));
+  box-shadow: inset 0 0 0 1px rgba(217,162,74,.4);
+}
+.tabbar button.active .ico { filter: drop-shadow(0 0 6px rgba(217,162,74,.6)); }
+.tabbar button.active::before { width: 34px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
+
+/* ---- sheets and toasts ---- */
+.modal-back { background: rgba(4,3,2,.74); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.modal {
+  background: var(--grain), linear-gradient(180deg, #1A1410, #0C0908) padding-box,
+              linear-gradient(180deg, rgba(247,217,148,.7), rgba(90,62,32,.4) 30%, rgba(40,30,22,.6)) border-box;
+  border: 1px solid transparent; border-bottom: none;
+  box-shadow: 0 -20px 50px rgba(0,0,0,.7);
+}
+.modal-back.center .modal { border-radius: 8px; border-bottom: 1px solid transparent; }
+.modal h3 { font-size: 21px; }
+.toast { border-radius: 5px; }
+.toast .tt { font-family: var(--f-display); letter-spacing: .06em; color: var(--gold-hi); }
+
+/* ---- calendar ---- */
+.cal .cell { border-radius: 3px; }
+.cal .cell.today { background: linear-gradient(180deg, #2C2015, #120D0A) padding-box, linear-gradient(180deg, var(--gold-hi), var(--gold-lo)) border-box; }
+
+/* ---- the progression chart reads as gold ---- */
+.chart-line { stroke-width: 2.2; filter: drop-shadow(0 0 4px rgba(192,138,53,.5)); }
+.chart-area { opacity: .16; }
+.chart .col > i { border-radius: 2px 2px 0 0; background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); }
+.hero { color: var(--gold-hi); text-shadow: 0 0 22px rgba(217,162,74,.25); }
+
+/* ============================================================================
+   HOME — the citadel
+   ========================================================================== */
+.citadel {
+  position: relative; isolation: isolate;
+  margin: 0 calc(var(--pad) * -1) 14px;
+  padding: calc(env(safe-area-inset-top) + 10px) var(--pad) 18px;
+  min-height: 450px;
+  overflow: hidden;
+}
+/* the art fades out through a mask, so it melts into the page's own glow
+   instead of ending on an edge */
+.citadel::before {
+  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(10,8,7,.55) 0%, rgba(10,8,7,.05) 28%, rgba(10,8,7,.3) 70%),
+    radial-gradient(60% 40% at 50% 52%, rgba(10,8,7,.7), transparent 75%),
+    var(--art) center 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+/* embers drifting up out of the courtyard */
+.citadel::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(2px 2px at 18% 78%, rgba(255,160,80,.8), transparent),
+    radial-gradient(1.5px 1.5px at 72% 66%, rgba(255,190,110,.7), transparent),
+    radial-gradient(2px 2px at 84% 84%, rgba(255,140,60,.7), transparent),
+    radial-gradient(1.5px 1.5px at 33% 58%, rgba(255,200,120,.6), transparent),
+    radial-gradient(70% 30% at 50% 82%, rgba(200,70,20,.24), transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+.cit-top { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 8px; }
+.cit-word {
+  justify-self: center; width: 186px; height: auto; max-width: 100%;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.85));
+}
+.citadel-day { margin: 10px 0 4px; }
+.citadel-day .label b {
+  font-family: var(--f-display); font-size: 15px; letter-spacing: .14em; color: var(--parch);
+  text-shadow: 0 2px 6px rgba(0,0,0,.9);
+}
+.citadel-day .label span { color: var(--muted); text-shadow: 0 1px 4px rgba(0,0,0,.9); font-family: var(--f-label); letter-spacing: .18em; font-size: 12px; }
+.citadel-day .nav {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--gold);
+  background: rgba(10,8,7,.55); border: 1px solid rgba(217,162,74,.35);
+}
+
+.cit-ring {
+  position: relative; width: 184px; height: 184px; margin: 18px auto 0;
+  filter: drop-shadow(0 10px 24px rgba(0,0,0,.85));
+}
+.cit-ring::before {
+  content: ''; position: absolute; inset: -14px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(226,160,70,.22), transparent 68%);
+}
+.cit-ring svg { display: block; }
+.cit-ring .track { stroke: #1A130E; }
+.cit-ring .fill {
+  stroke: url(#scoreGrad); transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);
+  filter: drop-shadow(0 0 5px rgba(240,190,100,.65));
+}
+.cit-ring .val {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px;
+}
+.cit-ring .lv span {
+  display: block; font-family: var(--f-label); font-size: 12px; font-weight: 600;
+  letter-spacing: .3em; text-transform: uppercase; color: var(--muted);
+}
+.cit-ring .lv b {
+  display: block; font-family: var(--f-display); font-weight: 800; font-size: 50px; line-height: 1;
+  background: linear-gradient(180deg, #FFF0C8, #E8B55E 55%, #A26A22);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0,0,0,.8));
+}
+.cit-ring .rk {
+  font-family: var(--f-display); font-size: 11px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--parch); margin-top: 4px;
+}
+.cit-ring .of { font-family: var(--f-label); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); }
+.cit-xp {
+  margin: 14px auto 0; width: max-content; max-width: 100%;
+  padding: 6px 22px; clip-path: var(--hex); position: relative; isolation: isolate;
+  background: linear-gradient(180deg, rgba(240,200,120,.75), rgba(110,72,26,.75));
+  font-family: var(--f-label); font-weight: 700; font-size: 14px; letter-spacing: .12em; color: var(--gold-hi);
+  text-align: center;
+}
+.cit-xp::before {
+  content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--hex);
+  background: linear-gradient(180deg, #221912, #0C0907);
+}
+.cit-xp i { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 4px; text-transform: uppercase; font-size: 12px; }
+
+/* the board's streak plaque: flame, count, and the habit holding it */
+.streak-banner {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 0 0 12px; padding: 12px 26px; clip-path: var(--hex); isolation: isolate;
+  background: linear-gradient(180deg, #F2B86A, #7A3414 55%, #D27A34);
+}
+.streak-banner::before {
+  content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: var(--hex);
+  background:
+    linear-gradient(90deg, transparent, rgba(226,103,42,.22) 50%, transparent),
+    linear-gradient(180deg, #2A1810, #100A07);
+}
+.streak-banner b {
+  font-family: var(--f-display); font-size: 16px; letter-spacing: .1em; text-transform: uppercase;
+  background: linear-gradient(180deg, #FFE7B0, #EBA548 60%, #C0601E);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sb-flame { color: var(--ember); filter: drop-shadow(0 0 6px rgba(255,120,40,.8)); display: grid; }
+.sb-who {
+  font-family: var(--f-label); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+  max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.day-brief { text-align: center; margin: 4px 6px 4px; }
+.day-brief b { display: block; font-family: var(--f-display); font-size: 16px; letter-spacing: .06em; color: var(--parch); }
+.day-brief span { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.5; }
+.day-brief .reclaim-chip { margin: 8px auto 0; }
+
+/* ============================================================================
+   STREAKS — the vow and the milestone shields
+   ========================================================================== */
+.vow {
+  display: flex; align-items: center; gap: 14px; margin: 14px 0 0; padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--grain),
+    radial-gradient(80% 120% at 0% 50%, rgba(163,32,30,.28), transparent 60%) padding-box,
+    var(--plate) padding-box,
+    linear-gradient(155deg, rgba(220,80,60,.55), rgba(70,30,24,.5) 50%, rgba(217,162,74,.4)) border-box;
+  border: 1px solid transparent; box-shadow: 0 10px 24px rgba(0,0,0,.55);
+}
+.vow img { flex: none; filter: drop-shadow(0 0 10px rgba(200,40,30,.55)); }
+.vow b { display: block; font-family: var(--f-display); font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: var(--parch); }
+.vow span { display: block; color: var(--muted); font-size: 13px; font-style: italic; margin-top: 2px; font-family: var(--f-display); letter-spacing: .02em; }
+
+.milestones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ms { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.ms img {
+  width: 100%; max-width: 82px; height: auto; aspect-ratio: 76 / 94; object-fit: contain;
+  filter: grayscale(1) brightness(.42) contrast(1.1); opacity: .7; transition: filter .3s ease;
+}
+.ms.got img { filter: drop-shadow(0 6px 14px rgba(0,0,0,.7)) drop-shadow(0 0 10px rgba(217,162,74,.3)); opacity: 1; }
+.ms span { font-family: var(--f-label); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+.ms.got span { color: var(--gold); }
+
+/* ============================================================================
+   RANKS — the climb to the gate
+   ========================================================================== */
+.climb {
+  position: relative; height: 460px; margin: 0 0 14px; border-radius: 6px; overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(10,8,7,.35), rgba(10,8,7,.15) 40%, rgba(10,8,7,.85)),
+    var(--art) center 38% / cover no-repeat;
+  box-shadow: 0 0 0 1px rgba(217,162,74,.4), 0 14px 30px rgba(0,0,0,.6), inset 0 0 60px rgba(0,0,0,.7);
+}
+.climb-title {
+  position: absolute; top: 16px; left: 0; right: 0; text-align: center; z-index: 2;
+  text-shadow: 0 2px 8px rgba(0,0,0,.95);
+}
+.climb-title span:first-child {
+  display: block; font-family: var(--f-display); font-weight: 800; font-size: 28px; letter-spacing: .14em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #FFF0C8, #E3AE57 55%, #9C6421);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.9));
+}
+.climb-title span:last-child {
+  display: block; font-family: var(--f-label); font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: var(--parch);
+}
+.climb-path { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.climb-path line { stroke: rgba(160,140,120,.35); stroke-width: 1.4; stroke-dasharray: 2 2.5; vector-effect: non-scaling-stroke; }
+.climb-path line.lit { stroke: #F2C877; stroke-dasharray: none; stroke-width: 2.4; filter: drop-shadow(0 0 3px rgba(240,190,100,.9)); }
+.climb-path line.toward { stroke: rgba(242,200,119,.75); stroke-width: 2; }
+.climb-path line.beam { stroke: rgba(242,200,119,.18); stroke-width: 10; stroke-dasharray: none; }
+.climb-path line.beam.lit { stroke: rgba(255,226,160,.55); filter: blur(2px); }
+
+.pnode { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; align-items: center; }
+.pn-disc {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 35%, #2B2018, #0B0807) padding-box,
+              linear-gradient(160deg, #8C7A66, #2E2620 60%, #6E6358) border-box;
+  border: 2px solid transparent; box-shadow: 0 4px 12px rgba(0,0,0,.8);
+}
+.pn-disc img { object-fit: contain; filter: grayscale(1) brightness(.6); }
+.pnode.won .pn-disc {
+  background: radial-gradient(circle at 50% 35%, #3E2C18, #120C08) padding-box,
+              linear-gradient(160deg, #F7D994, #8A5A1F 55%, #E2AD55) border-box;
+  box-shadow: 0 0 14px rgba(226,170,80,.55), 0 4px 12px rgba(0,0,0,.8);
+}
+.pnode.won .pn-disc img { filter: none; }
+.pnode.next .pn-disc {
+  width: 56px; height: 56px;
+  background: radial-gradient(circle at 50% 35%, #4A341A, #160E08) padding-box,
+              conic-gradient(from 0deg, #FFF0C8, #C48E3D, #FFF0C8, #8A5A1F, #FFF0C8) border-box;
+  border-width: 2.5px;
+  box-shadow: 0 0 0 4px rgba(217,162,74,.15), 0 0 24px rgba(240,190,100,.7);
+  animation: pnpulse 2.6s ease-in-out infinite;
+}
+.pnode.next .pn-disc img { filter: drop-shadow(0 0 4px rgba(255,220,150,.8)); }
+@keyframes pnpulse { 50% { box-shadow: 0 0 0 7px rgba(217,162,74,.08), 0 0 34px rgba(240,190,100,.9); } }
+.pnode.barred .pn-disc {
+  background: radial-gradient(circle at 50% 35%, #3A0E0C, #120505) padding-box,
+              linear-gradient(160deg, #D35A45, #4A0F0C) border-box;
+  box-shadow: 0 0 14px rgba(190,40,30,.5), 0 4px 12px rgba(0,0,0,.8);
+}
+.pnode.barred .pn-disc img { filter: none; }
+.pn-label {
+  position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap;
+  font-family: var(--f-display); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted); text-shadow: 0 1px 6px rgba(0,0,0,1), 0 0 2px rgba(0,0,0,1);
+}
+.pn-label.r { left: calc(100% + 8px); }
+.pn-label.l { right: calc(100% + 8px); }
+.pnode.won .pn-label { color: var(--gold-hi); }
+.pnode.next .pn-label { color: #FFF0C8; }
+.pnode.barred .pn-label { color: #E07A66; }
+
+.reward {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 16px; border-radius: 6px;
+  background: var(--grain),
+    radial-gradient(70% 140% at 0% 50%, rgba(217,162,74,.14), transparent 60%) padding-box,
+    var(--plate) padding-box, var(--frame-hot) border-box;
+  border: 1px solid transparent; box-shadow: 0 10px 24px rgba(0,0,0,.55);
+}
+.reward .badge-svg { flex: none; }
+.rw-tx { min-width: 0; }
+.rw-tx span { display: block; font-family: var(--f-label); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+.rw-tx b { display: block; font-family: var(--f-display); font-size: 17px; letter-spacing: .06em; color: var(--parch); margin: 2px 0; }
+.rw-tx i { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); }
+
+/* ============================================================================
+   SETTINGS — the crest
+   ========================================================================== */
+.crest {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -4px 0 18px; padding: 16px 0 14px;
+  background: radial-gradient(60% 70% at 50% 40%, rgba(217,162,74,.14), transparent 70%);
+  border-bottom: 1px solid rgba(217,162,74,.2);
+}
+.crest-em { width: 120px; height: auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.8)) drop-shadow(0 0 16px rgba(217,162,74,.25)); }
+.crest-word { width: 210px; height: auto; margin-top: -4px; }
+.crest-tag { font-family: var(--f-label); font-size: 13px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pnode.next .pn-disc { animation: none; }
+  .cit-ring .fill { transition: none; }
+}

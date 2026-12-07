@@ -12,24 +12,40 @@ phone.
 
 ## Look and feel
 
-Onyx, steel and gold, dark only — this is a deliberate choice, not a missing
-feature. A light rendering of a gold-on-black identity looks like a weaker
-product, so `color-scheme: dark` is declared and the app stays dark whatever the
-phone asks for.
+Dark fantasy, dark only — built from the Ascent brand board: warm black,
+smoked steel, burnished gold, blood red and parchment. A light rendering of a
+gold-on-black identity looks like a weaker product, so `color-scheme: dark` is
+declared and the app stays dark whatever the phone asks for.
 
-- **Palette** — Onyx `#0B0D11`, Slate `#1E222A`, Steel `#A7ADB5`,
-  Gold `#D4AF37`, Bronze `#B8860B`. Gold is the only signal colour: it marks
-  what's done, what's live, and what's next, and nothing else competes with it.
-- **Type** — Anton for display (titles, hero figures, the big numbers), Inter
-  for everything else. Both load from Google Fonts with a full system fallback,
-  so the app is legible before they arrive and stays legible offline.
-- **Icons** — a single-weight line set drawn in `js/icons.js`, no emoji
-  anywhere. Icons inherit their container's colour, so they never fight the
-  palette. Habits saved with an emoji before the overhaul are migrated onto the
-  matching icon automatically; anything unrecognised keeps rendering as it was.
-- **Badges** — struck metal in the same gold/steel/onyx family, ranked so you
-  can read the tier at a glance: a gold shield at Foundation, a crown at
-  Relentless, a black sun with a gold corona at Eclipse.
+- **Palette** — Warm black `#0A0807`, Steel `#8F877E`, Gold `#D9A24A`
+  (highlight `#F7D994`, bronze shadow `#8A5A1F`), Blood `#A3201E`, Parchment
+  `#D9C4A3`, Ember `#E0672A` for streak fire. A completed quest's tick is
+  green `#6FCB4B`, as on the board.
+- **Type** — Cinzel (carved capitals) for titles and headline numbers,
+  Barlow Condensed for labels, tabs and figures, Inter for running text. All
+  three load from Google Fonts with system fallbacks.
+- **Painted art** — `assets/brand/` holds the board's own art, cut straight
+  from the board image: the emblem and wordmark, the 15 painted badges, the
+  7/30/90-day and 1-year streak shields, the icon/runes/mark/seal marks, the
+  red Discipline rune, and three backgrounds (the citadel on Home, the gate on
+  Ranks). `js/brand.js` maps them onto the app: tier badges, habit medallions
+  (habits whose icon has no painted medallion get the line icon set in a
+  struck gold frame), milestone shields. The home-screen icons in `icons/` are
+  regenerated from the emblem.
+- **Surfaces** — cards and rows are dark plates with a gold edge lit from the
+  top-left; buttons are chamfered (the gold bevel plate for primary actions,
+  an outlined plate otherwise); a faint film grain sits over everything so
+  flat fills read as metal and stone.
+- **Where the board's screens map onto the app** — Home's ring is the day's
+  score over the citadel, with your monthly rank and the points to the next
+  rank under it (the board's level and XP); the streak banner shows your
+  longest live streak; Daily quests are your habits. Ranks opens with the
+  progression climb (one node per monthly tier, the next one lit, locked
+  prestige tiers in blood red) and a Next reward card. Streaks carries the
+  Discipline card and the milestone shields.
+- The board's armored figure and its "Doomslayer" badge label were left out
+  on purpose: they read as a specific game's character, and this site is
+  public.
 
 To recolour the whole app, change the variables at the top of `app.css`. The
 chart mark colour is validated for contrast against the card surface — if you

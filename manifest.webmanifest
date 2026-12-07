@@ -1,13 +1,13 @@
 {
   "name": "Ascent",
   "short_name": "Ascent",
-  "description": "Fitness. Habits. Legacy. Build. Master. Ascend.",
+  "description": "Train. Improve. Conquer.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B0D11",
-  "theme_color": "#0B0D11",
+  "background_color": "#0A0807",
+  "theme_color": "#0A0807",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

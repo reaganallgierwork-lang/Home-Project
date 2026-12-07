@@ -31,6 +31,7 @@ import './metrics-nutrition.js';       // registers the nutrition metric source
 import { openFoodEntrySheet, openDayMealsSheet } from './nutrition.js';
 import { openEntry as openCycleEntry } from './cycle.js';
 import { icon, PICKER_ICONS, hasIcon } from './icons.js';
+import { habitGlyph, MEDALLION, MILESTONES, src as brandSrc } from './brand.js';
 import { openSheet as modal } from './sheet.js';
 import { el, esc, toast } from './dom.js';
 
@@ -46,9 +47,14 @@ let footerTapTimer = null;
 let R = null; // the latest computed result
 
 const round = (n) => Math.round(n);
-/* A habit's glyph: an icon key when we have one, otherwise whatever character
-   the habit was saved with, so nothing ever renders blank. */
-const glyph = (h, size = 20) => icon(h.icon || h.emoji, size);
+/* A habit's glyph: the brand board's painted medallion when it has one for
+   the habit's icon, otherwise the line icon in a struck frame — and an
+   unrecognised emoji still renders as itself, so nothing is ever blank. */
+const glyph = (h, size = 20) => habitGlyph(h, size);
+
+/** A section heading. Its trailing rule and diamond ornament are drawn by
+    the stylesheet, so every heading in the app gets them. */
+const sectionTitle = (text) => `<div class="section-title">${esc(text)}</div>`;
 
 /* ============================================================================
    BOOT
@@ -227,13 +233,12 @@ function renderToday(state) {
 
   const pot = d.pot || state.settings.dailyTotal;
   const pct = pot ? Math.min(1, d.earned / pot) : 0;
-  const circ = 2 * Math.PI * 46;
 
   const habitsById = Object.fromEntries(state.habits.map((h) => [h.id, h]));
 
   /* --- header: which day am I looking at --- */
   const head = `
-    <div class="dayhead">
+    <div class="dayhead citadel-day">
       <button class="nav" id="dayPrev" aria-label="Previous day">${icon('chevronLeft', 18)}</button>
       <div class="label">
         <b>${isToday ? 'Today' : store.dayLabel(viewDay, { weekday: 'long' })}</b>
@@ -242,25 +247,67 @@ function renderToday(state) {
       <button class="nav" id="dayNext" aria-label="Next day" ${isToday ? 'disabled' : ''}>${icon('chevronRight', 18)}</button>
     </div>`;
 
-  /* --- the score ring --- */
+  /* --- the citadel: the board's hero ring over the castle art ---
+     The ring is the day's score. Under it, the month: which rank you hold
+     and how far to the next one — the board's "level and XP" line, built
+     from the tier ladder the app already keeps. */
+  const R_ = 74;
+  const circ = 2 * Math.PI * R_;
+  const m = R.month;
+  const rank = m && m.achieved >= 0 ? `${m.tiers[m.achieved].name} rank` : 'Unranked';
+  const xpLine = m
+    ? (m.next
+      ? `${Math.round(m.total).toLocaleString()} / ${Math.round(m.next.threshold).toLocaleString()} pts <i>to ${esc(m.next.name)}</i>`
+      : `${Math.round(m.total).toLocaleString()} pts <i>this month</i>`)
+    : '';
   const score = `
-    <div class="card scorecard">
-      <div class="ring">
-        <svg width="108" height="108" viewBox="0 0 108 108">
-          <defs><linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#8A6410"/><stop offset="0.5" stop-color="#D4AF37"/><stop offset="1" stop-color="#F0D67A"/>
-          </linearGradient></defs>
-          <circle class="track" cx="54" cy="54" r="46" fill="none" stroke-width="9"/>
-          <circle class="fill" cx="54" cy="54" r="46" fill="none" stroke-width="9" stroke-linecap="round"
-                  stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - pct)}"/>
+    <div class="citadel" style="--art:url('${brandSrc('bg-citadel', 'jpg')}')">
+      <div class="cit-top">
+        <span class="cit-spacer"></span>
+        <img class="cit-word" src="${brandSrc('logo-wordmark')}" alt="Ascent" width="186" height="48" draggable="false">
+        <button class="icon-btn cit-gear" id="openSettings" aria-label="Settings">${icon('gear', 19)}</button>
+      </div>
+      ${head}
+      <div class="cit-ring">
+        <svg width="184" height="184" viewBox="0 0 184 184" aria-hidden="true">
+          <defs>
+            <linearGradient id="scoreGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#7A4614"/><stop offset=".45" stop-color="#D99A3E"/><stop offset="1" stop-color="#F8DD98"/>
+            </linearGradient>
+            <radialGradient id="ringWell" cx=".5" cy=".42" r=".6">
+              <stop offset="0" stop-color="#241B14"/><stop offset=".75" stop-color="#0E0B09"/><stop offset="1" stop-color="#060504"/>
+            </radialGradient>
+          </defs>
+          <circle cx="92" cy="92" r="86" fill="none" stroke="rgba(217,162,74,.28)" stroke-width="1"/>
+          <circle cx="92" cy="92" r="${R_ - 7}" fill="url(#ringWell)"/>
+          <circle class="track" cx="92" cy="92" r="${R_}" fill="none" stroke-width="11"/>
+          <circle class="fill" cx="92" cy="92" r="${R_}" fill="none" stroke-width="11" stroke-linecap="round"
+                  stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - pct)}" transform="rotate(-90 92 92)"/>
         </svg>
-        <div class="val"><b>${round(d.earned)}</b><span>of ${round(pot)}</span></div>
+        <div class="val">
+          <div class="lv"><span>Score</span><b>${round(d.earned)}</b></div>
+          <div class="rk">${esc(rank)}</div>
+          <div class="of">of ${round(pot)}</div>
+        </div>
       </div>
-      <div class="scoremeta">
-        <div class="headline">${esc(dayHeadline(d, isToday))}</div>
-        <div class="note">${esc(dayNote(d, state, isToday))}</div>
-        ${d.reclaimed > 0.01 ? `<div class="reclaim-chip">+${round(d.reclaimed)} reclaimed</div>` : ''}
-      </div>
+      ${xpLine ? `<div class="cit-xp">${xpLine}</div>` : ''}
+    </div>`;
+
+  /* The board's streak banner: the longest streak alive right now, and whose. */
+  const live = state.habits.filter((h) => !h.archived)
+    .map((h) => ({ h, n: R.habitStats[h.id]?.current || 0 }))
+    .sort((a, b) => b.n - a.n)[0];
+  const banner = `
+    <div class="streak-banner">
+      <span class="sb-flame">${icon('flame', 18)}</span>
+      <b>Streak: ${live?.n || 0} ${live?.n === 1 ? 'day' : 'days'}</b>
+      ${live?.n ? `<span class="sb-who">${esc(live.h.name)}</span>` : ''}
+    </div>
+    <button class="btn frame" id="viewProgression">View progression ${icon('chevronRight', 15)}</button>
+    <div class="day-brief">
+      <b>${esc(dayHeadline(d, isToday))}</b>
+      <span>${esc(dayNote(d, state, isToday))}</span>
+      ${d.reclaimed > 0.01 ? `<div class="reclaim-chip">+${round(d.reclaimed)} reclaimed</div>` : ''}
     </div>`;
 
   /* --- the checklist --- */
@@ -342,8 +389,9 @@ function renderToday(state) {
       : (row.success ? row.streakEntering + 1 : 0);
     /* Counter habits already show their own amount/goal in the control
        below, so there's nothing to repeat here — only ratings need it. */
+    const binary = !(h.type === 'scale');
     const meta = [
-      `<span class="${boosted ? 'up' : 'pts'}">${round(row.available)} pts</span>`,
+      binary ? '' : `<span class="${boosted ? 'up' : 'pts'}">${round(row.available)} pts</span>`,
       streakNow > 0 ? `<span class="flame">${icon('flame', 12)}${streakNow}</span>` : '',
       h.type === 'scale' && h.inputStyle !== 'counter' ? `<span>${row.value ? `rated ${row.value}/${h.max}` : `rate 1–${h.max}`}</span>` : '',
     ].filter(Boolean).join('');
@@ -354,26 +402,25 @@ function renderToday(state) {
       <div class="habit ${row.success ? 'done' : ''} ${boosted ? 'boosted' : ''} ${h.type === 'scale' ? 'scaled' : ''}">
         <div class="emoji">${glyph(h)}</div>
         <div class="body"><div class="name">${esc(h.name)}</div><div class="meta">${meta}</div></div>
+        ${binary ? `<span class="q-pts ${boosted ? 'up' : ''}">+${round(row.available)}<i>pts</i></span>` : ''}
         ${control}
       </div>${note}`;
   }).join('');
 
   el('screen-today').innerHTML = `
-    <div class="topbar">
-      <h1>Home<div class="sub">${state.habits.filter((h) => !h.archived).length} habits · ${round(pot)} points a day</div></h1>
-      <button class="icon-btn" id="openSettings" aria-label="Settings">${icon('gear', 19)}</button>
-    </div>
-    ${head}${score}
+    ${score}
+    ${banner}
     ${wodCard(state, viewDay, isToday)}
-    <div class="section-title">Daily habits</div>
+    ${sectionTitle('Daily quests')}
     ${d.rows.length ? rows : `<div class="empty"><div class="big">${icon('target', 34)}</div>No habits yet. Open settings to add your first one.</div>`}
-    ${miniTier(R)}
+    ${m && !m.next ? miniTier(R) : ''}
   `;
 
   /* --- wire it up --- */
   el('dayPrev').onclick = () => { viewDay = store.addDays(viewDay, -1); renderToday(store.get()); };
   el('dayNext').onclick = () => { if (viewDay < today) { viewDay = store.addDays(viewDay, 1); renderToday(store.get()); } };
   el('openSettings').onclick = openSettings;
+  el('viewProgression').onclick = () => goToTab('progress');
   wireWod();
 
   document.querySelectorAll('#screen-today .check').forEach((b) => {
@@ -676,6 +723,10 @@ function renderStreaks(state) {
           <div class="sub">${esc(sub)}</div>
           <div class="dots">${dots}</div>
         </div>
+        ${(() => {
+          const ms = [...MILESTONES].reverse().find((x) => (s.current || 0) >= x.days);
+          return ms ? `<img class="ms-mini" src="${brandSrc(ms.art)}" width="34" height="42" alt="${esc(ms.label)} milestone" title="${esc(ms.label)}">` : '';
+        })()}
         <div class="count"><b>${s.current || 0}</b><span>${s.current === 1 ? 'day' : 'days'}</span></div>
       </div>`;
   }).join('');
@@ -692,13 +743,26 @@ function renderStreaks(state) {
         <div class="stat"><b>${round(R.month?.percentOfMax * 100 || 0)}%</b><span>Month so far</span></div>
       </div>
     </div>
+    <div class="vow">
+      <img src="${brandSrc('rune-discipline')}" width="58" height="72" alt="" draggable="false">
+      <div><b>Discipline</b><span>The path is harder, but so are you.</span></div>
+    </div>
+    <div class="section-title">Streaks &amp; milestones</div>
+    <div class="milestones">
+      ${MILESTONES.map((ms) => `
+        <div class="ms ${totalBest >= ms.days ? 'got' : ''}">
+          <img src="${brandSrc(ms.art)}" width="76" height="94" alt="" draggable="false">
+          <span>${totalBest >= ms.days ? 'Reached' : `${Math.max(0, ms.days - totalBest)} to go`}</span>
+        </div>`).join('')}
+    </div>
+    <div class="section-title">Every habit</div>
     ${active.length ? cards : `<div class="empty"><div class="big">${icon('target', 34)}</div>No habits yet.</div>`}
     <div class="section-title">Last 14 days</div>
     <div class="card tight"><div class="hint">
       <span style="color:var(--good)">■</span> done ·
       <span style="color:var(--accent)">■</span> partial ·
-      <span style="color:#364059">■</span> missed ·
-      <span style="color:var(--card-2)">■</span> not logged
+      <span style="color:var(--dot-miss)">■</span> missed ·
+      <span style="color:var(--line-2)">■</span> not logged
     </div></div>`;
 }
 
@@ -754,6 +818,51 @@ function renderProgress(state) {
 
   const daysLeft = m.isCurrent ? m.days.filter((d) => d > R.endDay).length : 0;
 
+  /* ---- the board's progression climb: one node per tier, bottom to top ---- */
+  const n = m.tiers.length;
+  const xs = [50, 63, 40, 60, 44, 57, 43];
+  /* Bottom 90% to 32%: the title owns the top of the art. */
+  const pos = m.tiers.map((t, i) => ({ x: xs[i % xs.length], y: 90 - (i * 58) / Math.max(1, n - 1) }));
+  const stateOf = (t) => (t.reached ? 'won'
+    : m.next && m.next.index === t.index ? 'next'
+      : t.locked ? 'barred' : 'ahead');
+  const segs = pos.slice(1).map((p, i) => {
+    const t = m.tiers[i + 1];
+    const cls = t.reached ? 'lit' : stateOf(t) === 'next' ? 'toward' : '';
+    return `<line class="${cls}" x1="${pos[i].x}" y1="${pos[i].y}" x2="${p.x}" y2="${p.y}"/>`;
+  }).join('');
+  const peak = pos[n - 1];
+  const summit = m.tiers[n - 1]?.reached;
+  const nodes = m.tiers.map((t, i) => {
+    const st = stateOf(t);
+    const inner = st === 'barred'
+      ? `<img src="${brandSrc('badge-padlock')}" alt="" width="34" height="34">`
+      : `<img src="${brandSrc('mark-icon')}" alt="" width="26" height="38">`;
+    return `
+      <div class="pnode ${st}" style="left:${pos[i].x}%;top:${pos[i].y}%">
+        <span class="pn-disc">${inner}</span>
+        <span class="pn-label ${pos[i].x >= 50 ? 'r' : 'l'}">${esc(t.name)}</span>
+      </div>`;
+  }).join('');
+  const nextTier = m.next ? m.tiers[m.next.index] : null;
+  const climb = `
+    <div class="climb" style="--art:url('${brandSrc('bg-gate', 'jpg')}')">
+      <div class="climb-title"><span>Greater</span><span>than yesterday</span></div>
+      <svg class="climb-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="beam ${summit ? 'lit' : ''}" x1="${peak.x}" y1="${peak.y}" x2="${peak.x}" y2="0"/>
+        ${segs}
+      </svg>
+      ${nodes}
+    </div>
+    <div class="reward">
+      ${nextTier ? renderBadge(nextTier.art, 58) : renderBadge(m.tiers[n - 1].art, 58)}
+      <div class="rw-tx">
+        <span>${nextTier ? 'Next reward' : 'Summit reached'}</span>
+        <b>${nextTier ? `Reach ${esc(nextTier.name)}` : `${esc(m.tiers[n - 1].name)} cleared`}</b>
+        <i>${nextTier ? `${round(m.next.remaining)} points to go this month` : 'Nothing stands above this one.'}</i>
+      </div>
+    </div>`;
+
   /* ---- badges section: was its own screen, now the second half of this one ---- */
   const earned = R.badges.earned.slice().sort((a, b) => (b.rank - a.rank) || (b.month > a.month ? 1 : -1));
   const permanent = earned.filter((b) => !b.provisional);
@@ -774,6 +883,7 @@ function renderProgress(state) {
       <button class="icon-btn" id="tierPrev" aria-label="Previous month">${icon('chevronLeft', 18)}</button>
       <button class="icon-btn" id="tierNext" aria-label="Next month">${icon('chevronRight', 18)}</button>
     </div>
+    ${climb}
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px">
         <b>${round(m.percentOfMax * 100)}% of the month's maximum</b>
@@ -1154,6 +1264,11 @@ function openSettings() {
     </div>`).join('');
 
   const body = `
+    <div class="crest">
+      <img class="crest-em" src="${brandSrc('logo-emblem')}" alt="" width="120" height="105" draggable="false">
+      <img class="crest-word" src="${brandSrc('logo-wordmark')}" alt="Ascent" width="210" height="54" draggable="false">
+      <div class="crest-tag">Train · Improve · Conquer</div>
+    </div>
     <h3>Settings</h3>
     <div class="lede">Everything about how the app scores you lives here. Change anything — the whole history recalculates instantly.</div>
 
@@ -1216,7 +1331,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v1.0 · build 40</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 41</div>`;
 
   const close = modal(body);
 
@@ -1335,7 +1450,7 @@ function editHabit(id) {
       <label>Icon</label>
       <div class="icon-grid" id="hIconGrid">
         ${PICKER_ICONS.map((k) => `
-          <button type="button" class="icon-pick ${startIcon === k ? 'on' : ''}" data-icon="${k}" aria-label="${k}">${icon(k, 20)}</button>`).join('')}
+          <button type="button" class="icon-pick ${startIcon === k ? 'on' : ''}" data-icon="${k}" aria-label="${k}">${MEDALLION[k] ? `<img class="medal" src="${brandSrc(MEDALLION[k])}" width="38" height="38" alt="">` : icon(k, 20)}</button>`).join('')}
       </div>
     </div>
     <div class="field">

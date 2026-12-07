@@ -10,7 +10,7 @@
    every phone to throw away the old copy and pull the new one.
    ========================================================================== */
 
-const CACHE = 'ascent-v40';
+const CACHE = 'ascent-v41';
 
 const FILES = [
   './',
@@ -39,8 +39,40 @@ const FILES = [
   './js/workouts.js',
   './js/train.js',
   './js/weight.js',
+  './js/importer.js',
+  './js/brand.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  /* the brand board's painted art */
+  './assets/brand/badge-blood.webp',
+  './assets/brand/badge-book.webp',
+  './assets/brand/badge-bowl.webp',
+  './assets/brand/badge-cross.webp',
+  './assets/brand/badge-demon.webp',
+  './assets/brand/badge-dumbbell.webp',
+  './assets/brand/badge-flame.webp',
+  './assets/brand/badge-helmet.webp',
+  './assets/brand/badge-hourglass.webp',
+  './assets/brand/badge-mountain.webp',
+  './assets/brand/badge-padlock.webp',
+  './assets/brand/badge-ring.webp',
+  './assets/brand/badge-rune.webp',
+  './assets/brand/badge-skullcrown.webp',
+  './assets/brand/badge-snowflake.webp',
+  './assets/brand/bg-citadel.jpg',
+  './assets/brand/bg-gate.jpg',
+  './assets/brand/bg-hero.jpg',
+  './assets/brand/logo-emblem.webp',
+  './assets/brand/logo-wordmark.webp',
+  './assets/brand/mark-cross.webp',
+  './assets/brand/mark-icon.webp',
+  './assets/brand/mark-runes.webp',
+  './assets/brand/mark-seal.webp',
+  './assets/brand/rune-discipline.webp',
+  './assets/brand/shield-30.webp',
+  './assets/brand/shield-365.webp',
+  './assets/brand/shield-7.webp',
+  './assets/brand/shield-90.webp',
 ];
 
 self.addEventListener('install', (e) => {
