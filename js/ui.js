@@ -33,6 +33,7 @@ import { openEntry as openCycleEntry } from './cycle.js';
 import { icon, PICKER_ICONS, hasIcon } from './icons.js';
 import { habitGlyph, MEDALLION, MILESTONES, BADGE_ART, src as brandSrc } from './brand.js';
 import { burst, glowRow, themeFor } from './fx.js';
+import { setSoundLevel, play as playSound } from './sfx.js';
 import { openSheet as modal } from './sheet.js';
 import { el, esc, toast } from './dom.js';
 
@@ -145,6 +146,7 @@ store.subscribe(() => {
 /** Recompute if anything changed, then redraw the visible screen. */
 export function refresh() {
   const state = store.get();
+  setSoundLevel(state.settings.soundFx ?? 1);
   if (dirty || !R || R.endDay !== store.todayKey()) {
     R = compute(state);
     dirty = false;
@@ -1345,6 +1347,15 @@ function openSettings() {
       <div class="help">Months at this tier or above build the 3 / 6 / 12-month chain.</div>
     </div>
 
+    <div class="section-title">Sound</div>
+    <div class="field">
+      <label>Check-off sound effects</label>
+      <div class="seg" id="setSound">
+        ${[[1, 'On'], [0.5, 'Quiet'], [0, 'Off']].map(([v, l]) => `<button type="button" data-snd="${v}" class="${(s.soundFx ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}
+      </div>
+      <div class="help">Each habit has its own sound, matched to its effect. On an iPhone the silent switch mutes them too.</div>
+    </div>
+
     <div class="section-title">Backup</div>
     <div class="hint" style="margin-bottom:11px">
       Your data lives only on this phone. Export now and then and keep the file somewhere safe — it is also how you move to a new phone.
@@ -1355,7 +1366,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 43</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 44</div>`;
 
   const close = modal(body);
 
@@ -1394,6 +1405,16 @@ function openSettings() {
         st.settings.tierPercents = p.sort((a, b) => a - b);
       });
       refresh();
+    };
+  });
+  /* Sound: picking a level plays a sample at that level, so you hear it. */
+  document.querySelectorAll('#setSound [data-snd]').forEach((b) => {
+    b.onclick = () => {
+      const v = +b.dataset.snd;
+      store.update((st) => { st.settings.soundFx = v; });
+      setSoundLevel(v);
+      document.querySelectorAll('#setSound [data-snd]').forEach((x) => x.classList.toggle('on', x === b));
+      if (v > 0) playSound('forge');
     };
   });
   el('setQualify').onchange = () => {

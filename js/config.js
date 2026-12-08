@@ -124,6 +124,10 @@ export const DEFAULTS = {
      not a real estimate of anyone's TDEE; the whole reason it's a setting
      and not a fixed constant is so it's the only place that number lives. */
   tdee: 2600,
+
+  /* ---- Sound ----
+     Check-off sound effects: 1 = on, 0.5 = quiet, 0 = off. */
+  soundFx: 1,
 };
 
 /* ---------------------------------------------------------------------------

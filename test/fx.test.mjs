@@ -24,5 +24,15 @@ ok('no habit -> gold, no crash', themeFor(undefined) === 'gold');
 ok('every theme has a row tint', ['forge','blood','rune','void','holy','feast','quench','frost','soul','fire','gold'].every((t) => THEME_TINT[t]));
 ok('burst() outside a browser is a harmless no-op', (() => { try { burst('forge', null); return true; } catch { return false; } })());
 
+console.log('\nSound');
+const sfx = await import('../js/sfx.js');
+ok('every visual effect has its own sound', Object.keys(THEME_TINT).every((t) => sfx.SOUND_THEMES.includes(t)));
+sfx.setSoundLevel(0.5); ok('the level takes Quiet (0.5)', sfx.soundLevel() === 0.5);
+sfx.setSoundLevel(7); ok('an out-of-range level is clamped', sfx.soundLevel() === 1);
+sfx.setSoundLevel('junk'); ok('a junk level falls back to on', sfx.soundLevel() === 1);
+ok('play() outside a browser is a harmless no-op', (() => { try { sfx.play('forge'); return true; } catch { return false; } })());
+const { DEFAULTS } = await import('../js/config.js');
+ok('sound is on by default', DEFAULTS.soundFx === 1);
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

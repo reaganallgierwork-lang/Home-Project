@@ -31,6 +31,7 @@
    ========================================================================== */
 
 import { resolveIcon } from './icons.js';
+import { play } from './sfx.js';
 
 /* ---------- which effect a habit gets ---------- */
 
@@ -469,6 +470,9 @@ export function burst(theme, target, opts = {}) {
   const x = r.left + r.width / 2;
   const y = r.top + r.height / 2;
   ensure();
+  /* The sound goes off with it, Reduce Motion or not — that setting is about
+     movement, and sound has its own switch in Settings. */
+  play(theme, opts);
   if (reduced()) {
     ring(x, y, THEME_TINT[theme] || THEME_TINT.gold, 14, 44, 0.5, { w: 2 });
   } else {

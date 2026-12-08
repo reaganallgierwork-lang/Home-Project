@@ -68,6 +68,15 @@ declared and the app stays dark whatever the phone asks for.
   strike. The effect is picked from the habit's icon, then its name, and
   anything unrecognised gets gold sparks. Un-checking is quiet. With the
   phone's Reduce Motion on, it's a single soft ring.
+- **Sound** — every effect has a matching sound, synthesised live in
+  `js/sfx.js` (Web Audio: no audio files, works offline): an anvil ring for
+  training, a wet splatter then a small chime for Clean Blood, six climbing
+  stone tones for Spine of Steel, a sinking breath and drone for sleep, a
+  held chord and bell for Holy Writ, a fire roar and growl for Feed the
+  Beast, an ice crack and tinkle for Frozen Hell, and per cup of water a drop
+  then the hiss of steam (the goal cup adds a low bell). Levels were measured
+  offline and trimmed so no task is much louder than another. Settings →
+  Sound: On / Quiet / Off. An iPhone's silent switch mutes them.
 - The board's armored figure and its "Doomslayer" badge label were left out
   on purpose: they read as a specific game's character, and this site is
   public.
