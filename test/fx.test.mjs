@@ -13,8 +13,14 @@ const want = { noAlcohol: 'blood', dumbbell: 'forge', spine: 'rune', moon: 'void
 DEFAULT_HABITS.forEach((h) => ok(`${h.name} -> ${want[h.icon]}`, themeFor(h) === want[h.icon], themeFor(h)));
 ok('the seven starters use seven different effects', new Set(DEFAULT_HABITS.map(themeFor)).size === 7);
 
-console.log('\nIcon first, name as the fallback');
+console.log('\nName first, icon as the fallback');
 ok('snowflake icon -> frost', themeFor({ name: 'Frozen Hell', icon: 'snowflake' }) === 'frost');
+ok('Frozen Hell with the WATER icon still gets frost (name wins)', themeFor({ name: 'Frozen Hell', icon: 'droplet' }) === 'frost');
+ok('a cold plunge with the water icon gets frost', themeFor({ name: 'Cold plunge', icon: 'droplet' }) === 'frost');
+ok('"Read 10 pages" with the book icon falls back to the icon -> holy', themeFor({ name: 'Read 10 pages', icon: 'book' }) === 'holy');
+ok('"Interest payments" is not read as rest', themeFor({ name: 'Interest payments', icon: 'wallet' }) === 'gold');
+ok('"Great posture" is not read as eat', themeFor({ name: 'Great posture', icon: 'wallet' }) === 'gold');
+ok('"No drinking" -> blood, "Drink water" -> quench', themeFor({ name: 'No drinking' }) === 'blood' && themeFor({ name: 'Drink water' }) === 'quench');
 ok('a cold plunge with a generic icon still gets frost', themeFor({ name: 'Cold plunge', icon: 'target' }) === 'frost');
 ok('an old emoji icon resolves (🧊 -> frost)', themeFor({ name: 'x', icon: '', emoji: '🧊' }) === 'frost');
 ok('skull -> soul', themeFor({ name: 'x', icon: 'skull' }) === 'soul');

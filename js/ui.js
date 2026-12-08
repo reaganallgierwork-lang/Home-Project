@@ -34,6 +34,7 @@ import { icon, PICKER_ICONS, hasIcon } from './icons.js';
 import { habitGlyph, MEDALLION, MILESTONES, BADGE_ART, src as brandSrc } from './brand.js';
 import { burst, glowRow, themeFor } from './fx.js';
 import { setSoundLevel, play as playSound } from './sfx.js';
+import { BUILD_NUMBER } from './version.js';
 import { openSheet as modal } from './sheet.js';
 import { el, esc, toast } from './dom.js';
 
@@ -1366,7 +1367,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 46</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v2.0 · build ${BUILD_NUMBER}</div>`;
 
   const close = modal(body);
 

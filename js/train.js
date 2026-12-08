@@ -1073,13 +1073,28 @@ function configMetcon(state, block, done, isNew) {
    ========================================================================== */
 
 let saveTimer = null;
+/* A pending debounced save is written straight away when the app goes to the
+   background — iOS can freeze timers there, and the app may reload itself
+   for an update on the way back (see boot.js). */
+let pendingSave = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && pendingSave) {
+      clearTimeout(saveTimer);
+      store.saveSession(pendingSave);
+      pendingSave = null;
+    }
+  });
+}
+
 function queueSave(session) {
   /* The session object is already mutated by the time this runs, so the
      memoised record index is stale from this moment, not from when the
      debounced save lands. */
   invalidateRecords();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => store.saveSession(session), 350);
+  pendingSave = session;
+  saveTimer = setTimeout(() => { store.saveSession(session); pendingSave = null; }, 350);
 }
 
 function renderLog(state, unit) {

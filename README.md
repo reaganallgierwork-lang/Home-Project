@@ -66,8 +66,9 @@ declared and the app stays dark whatever the phone asks for.
   shards and a frost ring, and every cup of water drops onto embers and
   hisses into steam (the cup that meets the goal lands bigger). A rating's
   burst grows with the rating; a finished workout set gets a small anvil
-  strike. The effect is picked from the habit's icon, then its name, and
-  anything unrecognised gets gold sparks. Un-checking is quiet. With the
+  strike. The effect is picked from the habit's name first (so a Frozen Hell
+  habit gets frost whatever icon it has), then its icon, and anything
+  unrecognised gets gold sparks. Un-checking is quiet. With the
   phone's Reduce Motion on, it's a single soft ring.
 - **Sound** — every effect has a matching sound, synthesised live in
   `js/sfx.js` (Web Audio: no audio files, works offline): an anvil ring for
@@ -749,7 +750,11 @@ that's the whole point of the split.
 
 ### If your phone won't show the new version
 
-Open `sw.js` and bump the number in `const CACHE = 'ascent-vN'`. There's a
+Bump the build in `js/version.js` (`BUILD = 'ascent-vN'`) and set the same
+value in `sw.js`'s `const CACHE` — a test fails if they differ. The installed
+app checks for a newer build every time it comes back to the foreground and
+reloads itself once (never mid-sheet, mid-typing or mid-workout), so you
+shouldn't need to force-close it. There's a
 comment at the top of the file saying the same thing.
 
 Two different things have to update for a change to actually reach your

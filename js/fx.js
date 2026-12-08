@@ -7,8 +7,8 @@
    row (about 70-110 px of reach) and done inside about a second, so it lands
    as a reward without covering the list.
 
-   The effect is chosen by what the habit IS, from its icon first and its
-   name second:
+   The effect is chosen by what the habit IS, from its name first and its
+   icon second:
 
      forge   training        anvil strike: white-hot flash, sparks thrown up
                              and falling under gravity, a gold shockwave
@@ -48,25 +48,29 @@ const BY_ICON = {
   flame: 'fire', mountain: 'fire',
 };
 const BY_NAME = [
-  [/cold|ice|frozen|frost|plunge/i, 'frost'],
-  [/water|hydrat|quench|drink/i, 'quench'],
-  [/sleep|rest|bed/i, 'void'],
-  [/bible|pray|scripture|writ|holy|church|faith|vigil/i, 'holy'],
-  [/alcohol|drink|sober|clean blood|vice/i, 'blood'],
-  [/protein|food|calor|meal|feed|eat|ration|fast/i, 'feast'],
-  [/train|lift|gym|workout|drill|run|cardio|war/i, 'forge'],
-  [/spine|mcgill|core|back|mobility|stretch/i, 'rune'],
+  /* Word boundaries on the short words, so "rest" doesn't fire on "interest"
+     or "eat" on "great". Order matters: the first match wins. */
+  [/cold|\bice\b|ice bath|frozen|frost|plunge|cryo/i, 'frost'],
+  [/water|hydrat|quench/i, 'quench'],
+  [/sleep|\brest\b|\bbed\b|bedtime/i, 'void'],
+  [/bible|pray|scripture|\bwrit\b|holy|church|faith|vigil|devotion/i, 'holy'],
+  [/alcohol|drink|sober|clean blood|\bvice/i, 'blood'],
+  [/protein|food|calor|meal|feed|\beat\b|ration|\bfast\b|beast/i, 'feast'],
+  [/train|lift|gym|workout|drill|\brun\b|running|cardio|\bwar\b/i, 'forge'],
+  [/spine|mcgill|core|\bback\b|mobility|stretch/i, 'rune'],
   [/sauna|fire|heat/i, 'fire'],
 ];
 
-/** The effect name for a habit. Icon wins; the name is the fallback. */
+/** The effect name for a habit. The NAME wins when it clearly says what the
+    habit is — names here are themed and deliberate, while an icon is often
+    a near miss (a cold plunge given the water drop, say). The icon decides
+    only when the name says nothing recognisable. */
 export function themeFor(h) {
   if (!h) return 'gold';
-  const key = resolveIcon(h.icon) || resolveIcon(h.emoji);
-  /* A generic icon (target, check, star...) shouldn't beat a clear name. */
-  if (key && BY_ICON[key]) return BY_ICON[key];
   const name = String(h.name || '');
   for (const [re, t] of BY_NAME) if (re.test(name)) return t;
+  const key = resolveIcon(h.icon) || resolveIcon(h.emoji);
+  if (key && BY_ICON[key]) return BY_ICON[key];
   return 'gold';
 }
 
