@@ -75,7 +75,11 @@ declared and the app stays dark whatever the phone asks for.
   training, a wet splatter then a small chime for Clean Blood, six climbing
   stone tones for Spine of Steel, a sinking breath and drone for sleep, a
   held chord and bell for Holy Writ, a fire roar and growl for Feed the
-  Beast, the crackle of ice freezing over for Frozen Hell, and per cup of water a drop
+  Beast, for Frozen Hell, a 5-second freeze: ice creeps in from every
+  edge of the screen to the centre, holds, and recedes, under a deep,
+  ominous crackle where every crack you hear is a fracture drawn on screen
+  at the same moment (`freeze()` in `js/fx.js`, `playFreeze()` in
+  `js/sfx.js`), and per cup of water a drop
   then the hiss of steam (the goal cup adds a low bell). Levels were measured
   offline and trimmed so no task is much louder than another. Settings →
   Sound: On / Quiet / Off. An iPhone's silent switch mutes them.

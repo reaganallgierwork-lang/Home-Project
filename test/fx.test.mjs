@@ -30,6 +30,24 @@ ok('no habit -> gold, no crash', themeFor(undefined) === 'gold');
 ok('every theme has a row tint', ['forge','blood','rune','void','holy','feast','quench','frost','soul','fire','gold'].every((t) => THEME_TINT[t]));
 ok('burst() outside a browser is a harmless no-op', (() => { try { burst('forge', null); return true; } catch { return false; } })());
 
+console.log('\nThe 5-second freeze timeline');
+{
+  const { FREEZE_TL: tl, freezeFront, freezeEvents } = await import('../js/fx.js');
+  ok('lasts exactly 5 seconds', tl.end === 5);
+  ok('starts at the edges', freezeFront(0) === 0);
+  ok('reaches the centre when the freeze-in ends', Math.abs(freezeFront(tl.inEnd - 1e-9) - 1) < 1e-6);
+  ok('holds at the centre', freezeFront((tl.inEnd + tl.holdEnd) / 2) === 1);
+  ok('is fully receded at 5 s', freezeFront(tl.end) === 0 && freezeFront(tl.end - 0.01) < 0.01);
+  let mono = true; for (let t = 0; t < tl.inEnd; t += 0.05) if (freezeFront(t + 0.05) < freezeFront(t)) mono = false;
+  ok('only advances while freezing in', mono);
+  const ev = freezeEvents(tl);
+  ok('every fracture lands inside the 5 s', ev.every((e) => e.t > 0 && e.t < tl.end));
+  ok('fractures are in time order (screen and sound read the same list)', ev.every((e, i) => !i || ev[i - 1].t <= e.t));
+  const spread = ev.filter((e) => e.t <= tl.inEnd).length, recede = ev.filter((e) => e.t > tl.holdEnd).length;
+  ok('most fractures come while the ice spreads', spread > recede && spread >= 25);
+  ok('cracks keep coming as it recedes, so the sound lasts the whole time', recede >= 8 && ev[ev.length - 1].t > 4);
+}
+
 console.log('\nSound');
 const sfx = await import('../js/sfx.js');
 ok('every visual effect has its own sound', Object.keys(THEME_TINT).every((t) => sfx.SOUND_THEMES.includes(t)));

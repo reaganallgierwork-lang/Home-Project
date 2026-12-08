@@ -31,7 +31,7 @@
    ========================================================================== */
 
 import { resolveIcon } from './icons.js';
-import { play } from './sfx.js';
+import { play, playFreeze } from './sfx.js';
 
 /* ---------- which effect a habit gets ---------- */
 
@@ -459,6 +459,258 @@ function hiss(x, y, k) {
   ring(x, y, '170,212,242', 6, 34 * k, 0.45, { w: 2, glow: false });
 }
 
+
+/* ============================================================================
+   THE FREEZE — Frozen Hell's full check-off.
+   ----------------------------------------------------------------------------
+   Five seconds: ice creeps in from every edge of the screen to the centre
+   (0 - 2.2 s), holds (to 2.8 s), then recedes back to the edges and is gone
+   (5 s). Three layers on their own canvas, under the particle canvas, never
+   taking a tap:
+     frost   a soft crystalline sheet, drawn on a coarse grid and scaled up,
+             whose front is ragged noise rather than a clean line; thick at
+             the edges, a thin glaze by the centre, a bright rim where it is
+             freezing right now
+     cracks  fracture lines grown from the edges inward, branching; they
+             jump forward in snaps at the fracture moments below
+     glints  a few points of light catching in the ice
+   The fracture moments are generated here once and handed to the sound
+   (sfx.js playFreeze), so every jump of the cracks on screen is a crack you
+   hear at the same instant.
+   ========================================================================== */
+
+export const FREEZE_TL = { inEnd: 2.2, holdEnd: 2.8, end: 5.0 };
+
+/** How far the ice reaches (0 = edges only, 1 = the centre) at time t. */
+export function freezeFront(t, tl = FREEZE_TL) {
+  if (t <= 0) return 0;
+  if (t < tl.inEnd) { const k = t / tl.inEnd; return 0.5 - 0.5 * Math.cos(Math.PI * k); }   // ease in-out
+  if (t < tl.holdEnd) return 1;
+  if (t < tl.end) { const k = (t - tl.holdEnd) / (tl.end - tl.holdEnd); return 1 - k * k * (3 - 2 * k); }
+  return 0;
+}
+
+/** The fracture moments: dense while the ice is racing in, a few while it
+    holds, thinning as it recedes. [{ t, a (strength), heavy, f (front) }] */
+export function freezeEvents(tl = FREEZE_TL, rand = Math.random) {
+  const ev = [];
+  /* spreading: spaced by the front's speed, so the cracks come fastest
+     when the ice is moving fastest */
+  const N = 30;
+  for (let i = 1; i <= N; i++) {
+    const k = i / N;
+    const t = (Math.acos(1 - 2 * k) / Math.PI) * tl.inEnd;         // inverse of the ease: equal front steps
+    const jt = Math.min(tl.inEnd, Math.max(0.06, t + (rand() - 0.5) * 0.05));
+    ev.push({ t: jt, a: 0.55 + 0.45 * rand(), heavy: rand() < 0.22, f: freezeFront(jt, tl) });
+  }
+  for (let i = 0; i < 4; i++) {
+    const t = tl.inEnd + 0.08 + rand() * (tl.holdEnd - tl.inEnd - 0.1);
+    ev.push({ t, a: 0.35 + 0.3 * rand(), heavy: false, f: 1 });
+  }
+  for (let i = 0; i < 12; i++) {
+    const k = Math.pow(i / 12, 1.4);
+    const t = tl.holdEnd + 0.1 + k * (tl.end - tl.holdEnd - 0.5);
+    ev.push({ t, a: (0.5 - 0.35 * (i / 12)) * (0.7 + 0.3 * rand()), heavy: i === 0, f: freezeFront(t, tl) });
+  }
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+let fz = null;            // the running freeze, or null
+
+/* cheap smooth value noise, for the ragged ice front */
+function vnoise(seed) {
+  const h = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return n - Math.floor(n); };
+  const sm = (t) => t * t * (3 - 2 * t);
+  return (x, y) => {
+    let v = 0, amp = 0.5, f = 1;
+    for (let o = 0; o < 4; o++) {
+      const X = x * f, Y = y * f, xi = Math.floor(X), yi = Math.floor(Y), xf = sm(X - xi), yf = sm(Y - yi);
+      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      v += amp * (a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf);
+      amp *= 0.5; f *= 2.1;
+    }
+    return v / 0.9375;
+  };
+}
+
+function buildFreeze(W, H) {
+  const CELL = 4;
+  const gw = Math.ceil(W / CELL) + 1, gh = Math.ceil(H / CELL) + 1;
+  const nz = vnoise(Math.random() * 100), tex = vnoise(Math.random() * 100 + 50);
+  /* each cell: when the ice reaches it (0..1) and its sheen */
+  const arrive = new Float32Array(gw * gh), sheen = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      const px = x * CELL, py = y * CELL;
+      const d = Math.min(px / W, (W - px) / W, py / H, (H - py) / H) * 2;   // 0 edge -> 1 centre
+      arrive[y * gw + x] = Math.max(0, d * 0.86 + (nz(px / 70, py / 70) - 0.5) * 0.3);
+      sheen[y * gw + x] = Math.pow(tex(px / 12, py / 12), 1.5);
+    }
+  }
+  const off = document.createElement('canvas');
+  off.width = gw; off.height = gh;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(gw, gh);
+
+  /* cracks: walk inward from seeds around the edge, branching */
+  const segs = [[], [], []];                  // by thickness level
+  const dist = (x, y) => Math.min(x / W, (W - x) / W, y / H, (H - y) / H) * 2;
+  const walk = (x, y, ang, lvl, maxD) => {
+    let steps = 0;
+    while (steps++ < 60) {
+      const len = (lvl === 0 ? 20 : lvl === 1 ? 12 : 7) * (0.7 + Math.random() * 0.6);
+      /* ice fractures run nearly straight and turn in sharp kinks */
+      ang += Math.random() < 0.18 ? (Math.random() - 0.5) * 1.1 : (Math.random() - 0.5) * 0.16;
+      const nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len;
+      const dd = dist(nx, ny);
+      if (dd > maxD || nx < -5 || ny < -5 || nx > W + 5 || ny > H + 5) break;
+      segs[lvl].push({ x1: x, y1: y, x2: nx, y2: ny, at: dist((x + nx) / 2, (y + ny) / 2) * 0.86 - 0.03 });
+      if (lvl < 2 && Math.random() < (lvl === 0 ? 0.11 : 0.08)) {
+        walk(nx, ny, ang + (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.5), lvl + 1, maxD * (0.75 + Math.random() * 0.2));
+      }
+      x = nx; y = ny;
+    }
+  };
+  const per = 2 * (W + H), seeds = Math.round(per / 210);
+  for (let i = 0; i < seeds; i++) {
+    let p = (i + Math.random() * 0.8) / seeds * per, x, y;
+    if (p < W) { x = p; y = 0; } else if ((p -= W) < H) { x = W; y = p; } else if ((p -= H) < W) { x = W - p; y = H; } else { x = 0; y = H - (p - W); }
+    const toward = Math.atan2(H / 2 - y, W / 2 - x) + (Math.random() - 0.5) * 0.9;
+    walk(x, y, toward, 0, 0.5 + Math.random() * 0.4);
+  }
+  /* frost ferns: short feathery strokes, only in the thick ice by the edges */
+  const ferns = [];
+  for (let i = 0; i < 110; i++) {
+    let p = Math.random() * per, x, y;
+    if (p < W) { x = p; y = 0; } else if ((p -= W) < H) { x = W; y = p; } else if ((p -= H) < W) { x = W - p; y = H; } else { x = 0; y = H - (p - W); }
+    const ang = Math.atan2(H / 2 - y, W / 2 - x) + (Math.random() - 0.5) * 1.6;
+    const reach = 18 + Math.random() * 46;
+    const ex = x + Math.cos(ang) * reach, ey = y + Math.sin(ang) * reach;
+    ferns.push({ x1: x, y1: y, x2: ex, y2: ey, ang, at: dist(ex, ey) * 0.86 });
+  }
+  const glints = Array.from({ length: 22 }, () => {
+    const x = Math.random() * W, y = Math.random() * H;
+    return { x, y, at: dist(x, y) * 0.86, ph: Math.random() * 6, sp: 3 + Math.random() * 4, r: 3 + Math.random() * 4 };
+  });
+  return { CELL, gw, gh, arrive, sheen, off, octx, img, segs, glints, ferns };
+}
+
+function freezeCanvas() {
+  let c = document.getElementById('freeze');
+  if (!c) {
+    c = document.createElement('canvas');
+    c.id = 'freeze';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+/** Start the freeze (sound and screen together). Returns false if one is
+    already running, so the caller can fall back to the short effect. */
+export function freeze() {
+  if (typeof document === 'undefined' || fz) return false;
+  const tl = FREEZE_TL;
+  const events = freezeEvents(tl);
+  playFreeze(tl, events);
+  if (reduced()) {           // Reduce Motion: the sound, and nothing creeping across the screen
+    fz = { done: true };
+    setTimeout(() => { fz = null; }, tl.end * 1000);
+    return true;
+  }
+  const c = freezeCanvas();
+  const W = innerWidth, H = innerHeight, r = Math.min(2, devicePixelRatio || 1);
+  c.width = Math.round(W * r); c.height = Math.round(H * r);
+  const g = c.getContext('2d');
+  const F = buildFreeze(W, H);
+  const t0 = performance.now();
+  fz = { c };
+  c.style.display = 'block';
+
+  const frame = (now) => {
+    const t = (now - t0) / 1000;
+    if (t >= tl.end) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+      c.style.display = 'none'; fz = null; return;
+    }
+    const f = freezeFront(t, tl);
+    /* the cracks only move at fracture moments while the ice spreads */
+    let fc = f;
+    if (t < tl.inEnd) { fc = 0; for (const e of events) { if (e.t <= t) fc = Math.max(fc, e.f); else break; } }
+    const fade = t > tl.end - 0.5 ? (tl.end - t) / 0.5 : 1;
+
+    /* ---- frost sheet ---- */
+    const d = F.img.data, A = F.arrive, S = F.sheen;
+    for (let i = 0; i < A.length; i++) {
+      const lead = f - A[i];
+      let a = 0;
+      if (lead > 0) {
+        const cover = Math.min(1, lead / 0.07);
+        const depth = Math.min(1, A[i]);
+        a = cover * (0.72 * Math.pow(1 - depth, 1.6) + 0.06);              // thick at the edges, a faint glaze by the centre
+        if (lead < 0.05 && t < tl.holdEnd) a = Math.min(0.9, a + (1 - lead / 0.05) * 0.22);   // the freezing rim
+      }
+      const sh = S[i];
+      const o = i * 4;
+      /* blue-grey ice in the troughs, near-white on the crystal facets */
+      d[o] = 120 + sh * 135; d[o + 1] = 175 + sh * 80; d[o + 2] = 215 + sh * 40;
+      d[o + 3] = Math.round(Math.min(1, a * fade * (0.45 + sh * 1.1)) * 255);
+    }
+    F.octx.putImageData(F.img, 0, 0);
+    g.setTransform(r, 0, 0, r, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.imageSmoothingEnabled = true;
+    /* the cold: the whole screen tints blue as the ice takes it */
+    g.fillStyle = `rgba(20,60,105,${0.16 * f * fade})`;
+    g.fillRect(0, 0, W, H);
+    g.drawImage(F.off, 0, 0, F.gw * F.CELL, F.gh * F.CELL);
+
+    /* ---- cracks: a dark etched line with a bright edge ---- */
+    const widths = [1.7, 1.1, 0.7];
+    for (let lvl = 0; lvl < 3; lvl++) {
+      const list = F.segs[lvl];
+      g.beginPath();
+      for (const sg of list) if (sg.at <= fc) { g.moveTo(sg.x1, sg.y1); g.lineTo(sg.x2, sg.y2); }
+      g.lineCap = 'round';
+      g.strokeStyle = `rgba(40,80,120,${0.5 * fade})`; g.lineWidth = widths[lvl] + 1.2;
+      g.translate(0.8, 0.8); g.stroke(); g.translate(-0.8, -0.8);
+      g.strokeStyle = `rgba(240,250,255,${0.9 * fade})`; g.lineWidth = widths[lvl];
+      g.stroke();
+    }
+
+    /* ---- ferns: a spine with short barbs, the frost that grows on glass ---- */
+    g.strokeStyle = `rgba(236,248,255,${0.55 * fade})`; g.lineWidth = 0.7;
+    g.beginPath();
+    for (const fe of F.ferns) {
+      if (fe.at > f) continue;
+      g.moveTo(fe.x1, fe.y1); g.lineTo(fe.x2, fe.y2);
+      for (let k = 0.25; k < 1; k += 0.2) {
+        const bx = fe.x1 + (fe.x2 - fe.x1) * k, by = fe.y1 + (fe.y2 - fe.y1) * k, bl = 7 * (1 - k) + 2;
+        g.moveTo(bx, by); g.lineTo(bx + Math.cos(fe.ang - 0.7) * bl, by + Math.sin(fe.ang - 0.7) * bl);
+        g.moveTo(bx, by); g.lineTo(bx + Math.cos(fe.ang + 0.7) * bl, by + Math.sin(fe.ang + 0.7) * bl);
+      }
+    }
+    g.stroke();
+
+    /* ---- glints ---- */
+    g.globalCompositeOperation = 'lighter';
+    for (const gl of F.glints) {
+      if (gl.at > f) continue;
+      const tw = Math.pow(Math.max(0, Math.sin(t * gl.sp + gl.ph)), 8) * fade;
+      if (tw < 0.02) continue;
+      g.strokeStyle = `rgba(255,255,255,${tw})`; g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(gl.x - gl.r, gl.y); g.lineTo(gl.x + gl.r, gl.y);
+      g.moveTo(gl.x, gl.y - gl.r); g.lineTo(gl.x, gl.y + gl.r);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return true;
+}
+
 /* ---------- the public calls ---------- */
 
 /**
@@ -476,7 +728,11 @@ export function burst(theme, target, opts = {}) {
   ensure();
   /* The sound goes off with it, Reduce Motion or not — that setting is about
      movement, and sound has its own switch in Settings. */
-  play(theme, opts);
+  /* A full Frozen Hell check-off freezes the whole screen, with its own
+     5-second sound. A small tap (a counter step), or a second check while
+     the ice is still up, gets the short frost burst and sound instead. */
+  const big = theme === 'frost' && (opts.full || !opts.scale || opts.scale >= 0.9);
+  if (!(big && freeze())) play(theme, opts);
   if (reduced()) {
     ring(x, y, THEME_TINT[theme] || THEME_TINT.gold, 14, 44, 0.5, { w: 2 });
   } else {

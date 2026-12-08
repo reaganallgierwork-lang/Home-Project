@@ -16,8 +16,10 @@
      feast   a fire roar with crackle and a low growl
      quench  per cup: a water drop, then the hiss of steam off the embers;
              the goal cup adds a low gold bell
-     frost   ice freezing: a snap and boom, then a run of fine crackles as
-             it spreads, lake-ice chirps and a frosty hiss
+     frost   ice freezing: a deep fracture and a slow, low run of crackles.
+             A full check-off gets the 5-second freeze instead (playFreeze),
+             synced to the screen icing over: impact, an ominous low bed,
+             creaks, and a crack at every fracture the screen draws
      soul    a ghostly wail sliding down, with breath
      fire    a bigger fire roar
      gold    two bright coin chimes
@@ -197,30 +199,17 @@ const SFX = {
     }
     if (full) bell(t + 0.3, 392, [1, 2.76, 5.4], { peak: 0.08, dec: 1.1 });
   },
-  /* Freezing ice: the snap of the first fracture and a low boom through the
-     sheet, then a dense run of tiny crackles that quickens as the ice
-     spreads and thins as it sets, a few short "pew" chirps (the sound of a
-     frozen lake settling), and a faint frosty hiss underneath. */
+  /* Freezing ice, short form (a counter tap, or a second check while the
+     big freeze is still running): a dull fracture and boom, then a slow,
+     low run of crackles. No high chirps. */
   frost(t, s) {
-    noise(t, { type: 'highpass', freq: 3000, peak: 0.3 * s, att: 0.001, dec: 0.035 });     // the snap
-    tone(t, 95, { peak: 0.16 * s, att: 0.002, dec: 0.18, glide: 60 });                      // boom
-    /* the crackle: grains bunch up (the ice spreading), then space out (setting) */
-    let at = t + 0.02;
-    for (let i = 0; i < 34; i++) {
-      const k = i / 33;
-      const gap = 0.013 + 0.034 * Math.pow(Math.abs(k - 0.35) / 0.65, 1.6) + rnd(0, 0.018);
-      at += gap;
-      const pop = Math.random() < 0.22;                                                       // a few deeper pops
-      noise(at, {
-        type: 'bandpass', freq: pop ? rnd(700, 1600) : rnd(2400, 7500), q: pop ? 2.5 : rnd(3, 8),
-        peak: rnd(0.06, 0.2) * s * (1 - 0.55 * k), att: 0.001, dec: pop ? rnd(0.01, 0.022) : rnd(0.003, 0.009),
-      });
+    iceCrack(t, 1.1 * s, true);
+    tone(t, 70, { peak: 0.2 * s, att: 0.003, dec: 0.45, glide: 38 });
+    let at = t + 0.05;
+    for (let i = 0; i < 16; i++) {
+      at += rnd(0.03, 0.07) * (1 + i / 12);
+      iceCrack(at, rnd(0.45, 0.9) * s * (1 - i / 22));
     }
-    for (let i = 0; i < 3; i++) {                                                           // "pew" chirps
-      const c = t + 0.1 + i * rnd(0.14, 0.24);
-      tone(c, rnd(3200, 4200), { peak: 0.03 * s, att: 0.002, dec: rnd(0.06, 0.1), glide: rnd(380, 650) });
-    }
-    noise(t + 0.03, { type: 'bandpass', freq: 8000, q: 1.5, peak: 0.009 * s, att: 0.05, dec: 0.5 }); // frost hiss
   },
   soul(t, s) {
     const o = tone(t, 440, { type: 'triangle', peak: 0.1 * s, att: 0.12, dec: 1.0, glide: 300 });
@@ -238,11 +227,139 @@ const SFX = {
   },
 };
 
+
+/* ---------- the freeze: ice taking the whole screen ----------
+   One crack of ice: a short burst of low-mid noise through a resonant
+   filter, sometimes doubled, sometimes with a deeper body. Deliberately
+   below ~2.5 kHz — the high, thin ticks read as lasers, not ice. */
+function iceCrack(t0, amp = 1, heavy = false) {
+  const f = heavy ? rnd(260, 520) : rnd(380, 1500);
+  noise(t0, { type: 'bandpass', freq: f, q: rnd(2.5, 5), peak: 0.22 * amp, att: 0.001, dec: rnd(0.014, 0.034) });
+  noise(t0, { type: 'lowpass', freq: 2200, q: 0.7, peak: 0.07 * amp, att: 0.001, dec: 0.008 });   // the edge of the snap
+  if (heavy || Math.random() < 0.3) tone(t0, rnd(95, 150), { peak: 0.1 * amp, att: 0.002, dec: rnd(0.05, 0.1), glide: 55 });
+  if (Math.random() < 0.35) {                                                                       // a splinter right behind it
+    noise(t0 + rnd(0.012, 0.03), { type: 'bandpass', freq: f * rnd(0.8, 1.4), q: 4, peak: 0.11 * amp, att: 0.001, dec: 0.014 });
+  }
+}
+
+/** A creak of ice under strain: a slow pulse train through a narrow
+    resonance, sliding up — the stick-slip of a sheet bending. */
+function creak(t0, dur, amp, from = 34, to = 58) {
+  const o = ac.createOscillator();
+  o.type = 'square';
+  o.frequency.setValueAtTime(from, t0);
+  o.frequency.linearRampToValueAtTime(to, t0 + dur);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rnd(650, 900); bp.Q.value = 7;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(amp, t0 + dur * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(bp).connect(g).connect(master);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+
+/** A held layer with a hand-drawn gain curve: [[time, gain], ...]. */
+function swell(src, points) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, points[0][0]);
+  points.slice(1).forEach(([tt, v]) => g.gain.linearRampToValueAtTime(Math.max(0.0001, v), tt));
+  src.connect(g).connect(master);
+  return g;
+}
+
+/**
+ * The 5-second freeze, scheduled against the SAME timeline the screen
+ * effect uses (fx.js freeze()): `tl` gives the phase times and `events` the
+ * exact moments the ice fractures on screen, each with a strength.
+ */
+function freezeSound(t, tl, events) {
+  const { inEnd, holdEnd, end } = tl;
+  /* the first fracture: a deep impact */
+  iceCrack(t, 1.4, true);
+  tone(t, 62, { peak: 0.3, att: 0.004, dec: 0.9, glide: 34 });
+  noise(t, { type: 'lowpass', freq: 260, q: 0.8, peak: 0.2, att: 0.004, dec: 0.5 });
+
+  /* the ominous bed: two detuned low saws and dark wind, swelling with the
+     ice and draining away as it recedes */
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+  lp.frequency.setValueAtTime(90, t);
+  lp.frequency.linearRampToValueAtTime(240, t + inEnd);
+  lp.frequency.linearRampToValueAtTime(80, t + end);
+  [41, 41.7, 61.8].forEach((f, i) => {
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    o.connect(lp); o.start(t); o.stop(t + end + 0.1);
+    if (i === 2) o.detune.value = 4;
+  });
+  swell(lp, [[t, 0], [t + inEnd, 0.1], [t + holdEnd, 0.09], [t + end - 0.15, 0.0001]]);
+  const wind = ac.createBufferSource(); wind.buffer = noiseBuf; wind.loop = true;
+  /* kept low (a rumble, not a hiss) so it never masks the cracks */
+  const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.Q.value = 0.7;
+  wf.frequency.setValueAtTime(180, t);
+  wf.frequency.linearRampToValueAtTime(380, t + inEnd);
+  wf.frequency.linearRampToValueAtTime(140, t + end);
+  wind.connect(wf);
+  swell(wf, [[t, 0], [t + inEnd, 0.09], [t + holdEnd, 0.08], [t + end - 0.1, 0.0001]]);
+  wind.start(t); wind.stop(t + end + 0.1);
+
+  /* the sheet straining: creaks while it spreads, one as it lets go */
+  creak(t + inEnd * 0.28, 0.45, 0.07, 30, 52);
+  creak(t + inEnd * 0.62, 0.55, 0.08, 36, 60);
+  creak(t + inEnd * 0.93, 0.5, 0.07, 28, 44);
+  creak(t + holdEnd + 0.45, 0.7, 0.06, 44, 26);
+
+  /* every fracture on screen, cracked at the same instant */
+  events.forEach((e) => iceCrack(t + e.t, e.a, e.heavy));
+
+  /* the last of it settling */
+  tone(t + end - 0.55, 55, { peak: 0.12, att: 0.01, dec: 0.45, glide: 40 });
+}
+
+/* Measured: at 1.0 the freeze sits about 6 dB over a single check-off —
+   a bigger moment, not a blast. */
+const FREEZE_TRIM = 1.0;
+
+/** Play the freeze. Returns false (and plays nothing) when sound is off. */
+export function playFreeze(tl, events) {
+  if (level <= 0) return false;
+  try {
+    if (!ctx()) return false;
+    const trim = ac.createGain(); trim.gain.value = FREEZE_TRIM; trim.connect(master);
+    const bus = master; master = trim;
+    try { freezeSound(ac.currentTime + 0.01, tl, events); } finally { master = bus; }
+    return true;
+  } catch { return false; }
+}
+
+/** Offline render of the freeze, for checking its level and length. */
+export async function measureFreeze(tl, events, raw = false) {
+  const live = [ac, master, noiseBuf];
+  const off = new OfflineAudioContext(1, Math.ceil(44100 * (tl.end + 0.6)), 44100);
+  wire(off);
+  const trim = ac.createGain(); trim.gain.value = FREEZE_TRIM; trim.connect(master);
+  const bus = master; master = trim;
+  freezeSound(0.01, tl, events);
+  master = bus;
+  const buf = await off.startRendering();
+  [ac, master, noiseBuf] = live;
+  const d = buf.getChannelData(0);
+  if (raw) return Array.from(d);
+  let peak = 0, sum = 0;
+  const sec = new Array(Math.ceil(tl.end + 0.6)).fill(0);
+  for (let i = 0; i < d.length; i++) {
+    const v = Math.abs(d[i]); if (v > peak) peak = v; sum += v * v;
+    sec[Math.floor(i / 44100)] += v * v;
+  }
+  return {
+    peak: +peak.toFixed(3), rmsDb: +(10 * Math.log10(sum / d.length)).toFixed(1),
+    perSecondDb: sec.map((x) => +(10 * Math.log10(x / 44100 + 1e-12)).toFixed(1)),
+  };
+}
+
 /* Level trims, measured: the noise-built sounds (splatter, fire, ice, steam)
    render about 10 dB quieter than the tonal ones at the same settings, so
    each is lifted to sit within a few dB of the anvil. Values from rendering
    every sound offline with measure(). */
-const TRIM = { blood: 2.5, feast: 2.4, frost: 3.6, fire: 2.0, gold: 1.5, soul: 1.2, quench: 1.6 };
+const TRIM = { blood: 2.5, feast: 2.4, frost: 2.2, fire: 2.0, gold: 1.5, soul: 1.2, quench: 1.6 };
 
 function run(theme, t, s, full) {
   const trim = ac.createGain();

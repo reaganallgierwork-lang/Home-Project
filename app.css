@@ -1680,3 +1680,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .habit.fx-glow, .check.fx-pop, .tick.fx-pop { animation: none; }
 }
+/* Frozen Hell's screen freeze (fx.js freeze()): under the particles, over
+   everything else, never taking a tap. */
+#freeze {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 74;
+  pointer-events: none; display: none;
+}
