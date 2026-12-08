@@ -55,7 +55,7 @@ export function renderAnalyze(state, onRefresh) {
   const host = el('screen-analyze');
   host.innerHTML = `
     <div class="topbar">
-      <h1>Data<div class="sub">Everything you've logged, and how it's moving</div></h1>
+      <h1>Intel<div class="sub">Everything you've logged, and which way it's moving</div></h1>
     </div>
     <div class="seg" id="viewSeg">
       <button data-view="trends" class="${u.view === 'trends' ? 'on' : ''}">Trends</button>
@@ -238,7 +238,7 @@ function renderTrends(state, u) {
     if (!exercises.length) {
       openPicker(state, [], null, {
         title: 'Which exercise?',
-        lede: 'Nothing logged yet — train something on the Train tab and it shows up here.',
+        lede: 'Nothing logged yet — train something in the Arena and it shows up here.',
       });
       return;
     }

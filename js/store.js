@@ -12,6 +12,39 @@ import { resolveIcon } from './icons.js';
 
 const KEY = 'habitforge.v1';
 
+/** Old habit name (lower-case) -> themed name. Used once, by the migration in
+    normalise(). Exported so tests and the README can list it. */
+export const THEME_RENAMES = {
+  'no alcohol': 'Clean Blood',
+  'training': 'War Drills',
+  'mcgill big three': 'Spine of Steel',
+  'sleep quality': 'Dead Sleep',
+  'sleep': 'Dead Sleep',
+  'bible reading': 'Holy Writ',
+  'protein target': 'Feed the Beast',
+  'protein': 'Feed the Beast',
+  'hydration': 'Quench the Fire',
+  'cold plunge': 'Frozen Hell',
+  'cold shower': 'Frozen Hell',
+  'ice bath': 'Frozen Hell',
+  'calorie budget': 'War Rations',
+  'calories': 'War Rations',
+  'stretching': 'Unchained',
+  'mobility': 'Unchained',
+  'meditation': 'Still the Rage',
+  'prayer': 'Night Vigil',
+  'journaling': 'War Journal',
+  'journal': 'War Journal',
+  'reading': 'Ancient Tomes',
+  'steps': 'Forced March',
+  'walk': 'Forced March',
+  'no sugar': 'Purge the Sweet',
+  'supplements': 'Battle Tonic',
+  'vitamins': 'Battle Tonic',
+  'creatine': 'Battle Tonic',
+  'sauna': 'Through the Fire',
+};
+
 /* ---------- small date helpers, used everywhere ---------- */
 
 /** Today as 'YYYY-MM-DD' in *local* time (never UTC — that shifts your day). */
@@ -118,6 +151,7 @@ function freshState() {
     migratedNutritionResyncV1: true,
     migratedSleepScaleV1: true,
     migratedWorkoutNamesV1: true,
+    migratedThemeNamesV1: true,
     /* remembered screen state, e.g. the Data tab's last selection */
     ui: {},
 
@@ -260,6 +294,7 @@ function normalise(raw) {
     migratedNutritionResyncV1: !!raw.migratedNutritionResyncV1,
     migratedSleepScaleV1: !!raw.migratedSleepScaleV1,
     migratedWorkoutNamesV1: !!raw.migratedWorkoutNamesV1,
+    migratedThemeNamesV1: !!raw.migratedThemeNamesV1,
     /* Remembered screen state (which metric the Data tab was showing, etc).
        Purely cosmetic — safe to be missing or stale. */
     ui: raw.ui && typeof raw.ui === 'object' ? raw.ui : {},
@@ -580,6 +615,21 @@ function normalise(raw) {
       if (x.finishedAt && isUnnamedWorkout(x.name)) x.name = autoWorkoutName(s, x.blocks, x.day);
     });
     s.migratedWorkoutNamesV1 = true;
+  }
+
+  /* ---- one-time migration: the themed habit names -----------------------
+     The rebrand renames the starter habits (and a few common ones) to fit the
+     theme. Only an exact, case-insensitive match on the OLD name is renamed,
+     once; a habit you've already named yourself is never touched, and ids,
+     history and settings are unaffected — this is a label change only.
+     Runs after every name-matching migration above, so they still find the
+     names they look for on an old save. */
+  if (!s.migratedThemeNamesV1) {
+    s.habits.forEach((h) => {
+      const to = THEME_RENAMES[String(h.name || '').trim().toLowerCase()];
+      if (to) h.name = to;
+    });
+    s.migratedThemeNamesV1 = true;
   }
 
   return s;

@@ -31,7 +31,7 @@ import './metrics-nutrition.js';       // registers the nutrition metric source
 import { openFoodEntrySheet, openDayMealsSheet } from './nutrition.js';
 import { openEntry as openCycleEntry } from './cycle.js';
 import { icon, PICKER_ICONS, hasIcon } from './icons.js';
-import { habitGlyph, MEDALLION, MILESTONES, src as brandSrc } from './brand.js';
+import { habitGlyph, MEDALLION, MILESTONES, BADGE_ART, src as brandSrc } from './brand.js';
 import { openSheet as modal } from './sheet.js';
 import { el, esc, toast } from './dom.js';
 
@@ -68,16 +68,16 @@ const sectionTitle = (text) => `<div class="section-title">${esc(text)}</div>`;
    Its id stays 'today' — it's the same screen the Log tab always was, and the
    app still opens on it. */
 const SCREENS = [
-  { id: 'train', label: 'Train', icon: 'dumbbell', render: (s) => renderTrain(s) },
-  { id: 'streaks', label: 'Streaks', icon: 'flame', render: (s) => renderStreaks(s) },
-  { id: 'body', label: 'Body', icon: 'bodyweight', render: (s) => renderWeight(s) },
-  { id: 'today', label: 'Home', icon: 'home', render: (s) => renderToday(s) },
+  { id: 'train', label: 'Arena', icon: 'dumbbell', render: (s) => renderTrain(s) },
+  { id: 'streaks', label: 'Oaths', icon: 'flame', render: (s) => renderStreaks(s) },
+  { id: 'body', label: 'Vessel', icon: 'bodyweight', render: (s) => renderWeight(s) },
+  { id: 'today', label: 'Citadel', icon: 'home', render: (s) => renderToday(s) },
   /* Tab label is short on purpose — "Progress" is what the screen itself is
      titled, but at 8 characters it was the one label that clipped in a
      7-wide bar (everything else tops out at 7, like "Streaks"/"History"). */
-  { id: 'progress', label: 'Ranks', icon: 'shield', render: (s) => renderProgress(s) },
-  { id: 'history', label: 'History', icon: 'chartLine', render: (s) => renderHistory(s) },
-  { id: 'analyze', label: 'Data', icon: 'analyze', render: (s) => renderAnalyze(s, refresh) },
+  { id: 'progress', label: 'Conquest', icon: 'shield', render: (s) => renderProgress(s) },
+  { id: 'history', label: 'Chronicle', icon: 'chartLine', render: (s) => renderHistory(s) },
+  { id: 'analyze', label: 'Intel', icon: 'analyze', render: (s) => renderAnalyze(s, refresh) },
 ];
 
 export function start() {
@@ -173,7 +173,7 @@ function wodCard(state, day, isToday) {
     const next = store.nextPlannedDay(day);
     const nextEntry = next ? store.plannedFor(next)[0] : null;
     return `
-    <div class="section-title">Workout of the day</div>
+    <div class="section-title">Today's battle</div>
     <div class="card wod empty-wod">
       <div class="hint">${nextEntry
     ? `Nothing planned ${isToday ? 'today' : 'this day'}. Next up: <b>${esc(store.dayLabel(next, { weekday: 'short', month: 'short', day: 'numeric' }))}</b> — ${esc(nextEntry.name)}.`
@@ -182,7 +182,7 @@ function wodCard(state, day, isToday) {
   }
 
   return `
-    <div class="section-title">Workout of the day</div>
+    <div class="section-title">Today's battle</div>
     ${entries.map((w) => {
     const sess = state.sessions.find((x) => x.planId === w.id);
     const program = state.programs.find((p) => p.id === w.programId);
@@ -411,7 +411,7 @@ function renderToday(state) {
     ${score}
     ${banner}
     ${wodCard(state, viewDay, isToday)}
-    ${sectionTitle('Daily quests')}
+    ${sectionTitle('Daily trials')}
     ${d.rows.length ? rows : `<div class="empty"><div class="big">${icon('target', 34)}</div>No habits yet. Open settings to add your first one.</div>`}
     ${m && !m.next ? miniTier(R) : ''}
   `;
@@ -675,7 +675,7 @@ function miniTier(day) {
   if (!goal) return '';
   const label = next
     ? `${round(next.remaining)} points to ${next.name}`
-    : `${round(m.comeback.remaining)} points to Second Wind`;
+    : `${round(m.comeback.remaining)} points to Blood Debt`;
   const prog = next
     ? Math.min(1, m.total / next.threshold)
     : m.comeback.progress;
@@ -735,7 +735,7 @@ function renderStreaks(state) {
   const live = active.filter((h) => (R.habitStats[h.id]?.current || 0) > 0).length;
 
   el('screen-streaks').innerHTML = `
-    <div class="topbar"><h1>Streaks<div class="sub">Each habit keeps its own — one slip never resets the rest</div></h1></div>
+    <div class="topbar"><h1>Blood Oaths<div class="sub">Each oath keeps its own count — one slip never breaks the rest</div></h1></div>
     <div class="card">
       <div class="stat-row">
         <div class="stat"><b>${live}</b><span>Live streaks</span></div>
@@ -747,7 +747,7 @@ function renderStreaks(state) {
       <img src="${brandSrc('rune-discipline')}" width="58" height="72" alt="" draggable="false">
       <div><b>Discipline</b><span>The path is harder, but so are you.</span></div>
     </div>
-    <div class="section-title">Streaks &amp; milestones</div>
+    <div class="section-title">Marks of endurance</div>
     <div class="milestones">
       ${MILESTONES.map((ms) => `
         <div class="ms ${totalBest >= ms.days ? 'got' : ''}">
@@ -755,9 +755,9 @@ function renderStreaks(state) {
           <span>${totalBest >= ms.days ? 'Reached' : `${Math.max(0, ms.days - totalBest)} to go`}</span>
         </div>`).join('')}
     </div>
-    <div class="section-title">Every habit</div>
+    <div class="section-title">Every oath</div>
     ${active.length ? cards : `<div class="empty"><div class="big">${icon('target', 34)}</div>No habits yet.</div>`}
-    <div class="section-title">Last 14 days</div>
+    <div class="section-title">The last fortnight</div>
     <div class="card tight"><div class="hint">
       <span style="color:var(--good)">■</span> done ·
       <span style="color:var(--accent)">■</span> partial ·
@@ -801,9 +801,9 @@ function renderProgress(state) {
   let notice = '';
   if (m.comeback) {
     notice = `<div class="notice warm">
-      <b>Second Wind is open ${m.comeback.reached ? '— and earned' : ''}</b>
+      <b>Blood Debt is open ${m.comeback.reached ? '— and earned' : ''}</b>
       This month got away from you early, so the ladder made room: finish with
-      <b>${round(m.comeback.goal)}</b> points and you take the Second Wind badge.
+      <b>${round(m.comeback.goal)}</b> points and you take the Blood Debt badge.
       ${m.comeback.reached ? 'Done. That badge is yours.' : `You are ${round(m.comeback.remaining)} away, and it is built to be reachable.`}
     </div>`;
   } else if (m.topLocked && m.isCurrent) {
@@ -835,9 +835,11 @@ function renderProgress(state) {
   const summit = m.tiers[n - 1]?.reached;
   const nodes = m.tiers.map((t, i) => {
     const st = stateOf(t);
+    /* Each node carries its own tier's painted badge — the same art the
+       tier rows and trophies use. Locked tiers show the padlock instead. */
     const inner = st === 'barred'
-      ? `<img src="${brandSrc('badge-padlock')}" alt="" width="34" height="34">`
-      : `<img src="${brandSrc('mark-icon')}" alt="" width="26" height="38">`;
+      ? `<img src="${brandSrc('badge-padlock')}" alt="" width="40" height="40">`
+      : `<img src="${brandSrc(BADGE_ART[t.art] || 'mark-icon')}" alt="" width="44" height="44">`;
     return `
       <div class="pnode ${st}" style="left:${pos[i].x}%;top:${pos[i].y}%">
         <span class="pn-disc">${inner}</span>
@@ -879,7 +881,7 @@ function renderProgress(state) {
 
   el('screen-progress').innerHTML = `
     <div class="topbar">
-      <h1>Progress<div class="sub">${esc(store.monthLabel(m.key))} · ${round(m.total)} of ${round(m.maxPossible)} possible${m.isCurrent ? ` · ${daysLeft} days left` : ''}</div></h1>
+      <h1>Conquest<div class="sub">${esc(store.monthLabel(m.key))} · ${round(m.total)} of ${round(m.maxPossible)} possible${m.isCurrent ? ` · ${daysLeft} days left` : ''}</div></h1>
       <button class="icon-btn" id="tierPrev" aria-label="Previous month">${icon('chevronLeft', 18)}</button>
       <button class="icon-btn" id="tierNext" aria-label="Next month">${icon('chevronRight', 18)}</button>
     </div>
@@ -897,7 +899,7 @@ function renderProgress(state) {
     ${rows}
     ${metaStrip()}
 
-    <div class="section-title">Badge collection</div>
+    <div class="section-title">Trophies</div>
     <div class="hint" style="margin:-4px 0 12px">${permanent.length} earned for good${inPlay.length ? ` · ${inPlay.length} still in play` : ''}</div>
     ${top ? `
       <div class="card badge-hero">
@@ -910,10 +912,10 @@ function renderProgress(state) {
       </div>` : ''}
 
     ${inPlay.length ? `<div class="section-title">This month, still in play</div><div class="badge-grid">${inPlay.map(cell).join('')}</div>` : ''}
-    ${permanent.length ? `<div class="section-title">Kept forever</div><div class="badge-grid">${permanent.map(cell).join('')}</div>`
+    ${permanent.length ? `<div class="section-title">Taken in battle</div><div class="badge-grid">${permanent.map(cell).join('')}</div>`
       : `<div class="empty"><div class="big">${icon('shield', 34)}</div>No badges banked yet. Finish a month above the first tier and it lands here permanently.</div>`}
 
-    <div class="section-title">Still to find</div>
+    <div class="section-title">Yet to be claimed</div>
     <div class="badge-grid">
       ${TIERS.filter((t) => !earned.some((b) => b.name === t.name)).map((t) => `
         <div class="badge-cell">${renderBadge(t.art, 74, true)}<div class="bname">${esc(t.name)}</div><div class="bwhen">Monthly tier</div></div>`).join('')}
@@ -948,7 +950,7 @@ function metaStrip() {
   const b = R.badges;
   const qualify = TIERS[store.get().settings.metaQualifyTierIndex]?.name || 'a high tier';
   return `
-    <div class="section-title">Prestige chain</div>
+    <div class="section-title">The long war</div>
     <div class="card">
       <div class="hint" style="margin-bottom:10px">
         Reach <b>${esc(qualify)}</b> or higher in back-to-back months to unlock the rare badges.
@@ -1021,14 +1023,14 @@ function renderHistory(state) {
           ${t ? renderBadge(t.art, 42) : '<div class="emoji">·</div>'}
           <div class="body">
             <div class="name">${esc(store.monthLabel(mm.key))}</div>
-            <div class="sub">${t ? esc(t.name) : 'No tier reached'}${mm.comeback?.reached ? ' · Second Wind' : ''} · ${mm.loggedDays} days logged</div>
+            <div class="sub">${t ? esc(t.name) : 'No tier reached'}${mm.comeback?.reached ? ' · Blood Debt' : ''} · ${mm.loggedDays} days logged</div>
           </div>
           <div class="count"><b style="font-size:18px">${round(mm.percentOfMax * 100)}%</b><span>of max</span></div>
         </div>`;
     }).join('');
 
   el('screen-history').innerHTML = `
-    <div class="topbar"><h1>History<div class="sub">How the weeks and months are stacking up</div></h1></div>
+    <div class="topbar"><h1>Chronicle<div class="sub">The record of every week and month of the war</div></h1></div>
     <div class="card">
       <h2>Last 8 weeks</h2>
       <div class="hint" style="margin-bottom:12px">Share of each week's available points.</div>
@@ -1046,7 +1048,7 @@ function renderHistory(state) {
       </div>
       <div class="hint" style="margin-top:11px">Brighter gold means a bigger share of that day's points. A dot marks a day you logged your weight — a halo means a photo too. A ring in the corner means a workout is planned. Tap any day to see it.</div>
     </div>
-    <div class="section-title">Month by month</div>
+    <div class="section-title">Campaigns</div>
     ${monthList}`;
 
   el('calPrev').onclick = () => { viewMonth = prevKey(viewMonth); ensureMonth(true); renderHistory(store.get()); };
@@ -1331,7 +1333,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 41</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 42</div>`;
 
   const close = modal(body);
 
@@ -1502,8 +1504,8 @@ function editHabit(id) {
         <label>Fill this in automatically from</label>
         <select id="hNutritionLink">
           <option value="" ${!h?.nutritionLink ? 'selected' : ''}>Nothing — tap it by hand</option>
-          <option value="calories" ${h?.nutritionLink === 'calories' ? 'selected' : ''}>Calories logged on the Body tab</option>
-          <option value="protein" ${h?.nutritionLink === 'protein' ? 'selected' : ''}>Protein logged on the Body tab</option>
+          <option value="calories" ${h?.nutritionLink === 'calories' ? 'selected' : ''}>Calories logged in the Vessel tab</option>
+          <option value="protein" ${h?.nutritionLink === 'protein' ? 'selected' : ''}>Protein logged in the Vessel tab</option>
           <option value="carbs" ${h?.nutritionLink === 'carbs' ? 'selected' : ''}>Carbs logged on the Body tab</option>
           <option value="fat" ${h?.nutritionLink === 'fat' ? 'selected' : ''}>Fat logged on the Body tab</option>
         </select>

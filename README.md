@@ -27,8 +27,8 @@ declared and the app stays dark whatever the phone asks for.
 - **Painted art** — `assets/brand/` holds the board's own art, cut straight
   from the board image: the emblem and wordmark, the 15 painted badges, the
   7/30/90-day and 1-year streak shields, the icon/runes/mark/seal marks, the
-  red Discipline rune, and three backgrounds (the citadel on Home, the gate on
-  Ranks). `js/brand.js` maps them onto the app: tier badges, habit medallions
+  red Discipline rune, and three backgrounds (the citadel on the Citadel tab, the
+  gate on Conquest). `js/brand.js` maps them onto the app: tier badges, habit medallions
   (habits whose icon has no painted medallion get the line icon set in a
   struck gold frame), milestone shields. The home-screen icons in `icons/` are
   regenerated from the emblem.
@@ -39,10 +39,23 @@ declared and the app stays dark whatever the phone asks for.
 - **Where the board's screens map onto the app** — Home's ring is the day's
   score over the citadel, with your monthly rank and the points to the next
   rank under it (the board's level and XP); the streak banner shows your
-  longest live streak; Daily quests are your habits. Ranks opens with the
+  longest live streak; Daily trials are your habits. Conquest opens with the
   progression climb (one node per monthly tier, the next one lit, locked
   prestige tiers in blood red) and a Next reward card. Streaks carries the
   Discipline card and the milestone shields.
+- **Names** — everything is named for the theme. Original names only: no
+  term, character or weapon from any existing game. The tabs, left to
+  right: **Arena** (Train), **Oaths** (Streaks), **Vessel** (Body),
+  **Citadel** (Home), **Conquest** (Ranks), **Chronicle** (History),
+  **Intel** (Data). The rest of this README still uses the older plain
+  names in brackets where that reads more clearly. Starter habits: Clean
+  Blood (no alcohol), War Drills (training), Spine of Steel (McGill Big
+  Three), Dead Sleep (sleep quality), Holy Writ (Bible reading), Feed the
+  Beast (protein), Quench the Fire (hydration). An existing save is renamed
+  once, on first load, by exact old name only (`THEME_RENAMES` in
+  `js/store.js` — Cold plunge becomes Frozen Hell, for example). A habit you
+  named yourself is never touched, and you can rename anything back in
+  Settings.
 - The board's armored figure and its "Doomslayer" badge label were left out
   on purpose: they read as a specific game's character, and this site is
   public.
@@ -217,7 +230,7 @@ Two different things happen depending on how long you were off:
 They never both fire. Short slip, quick recovery, get the points back. Long
 lapse, restarting is what's worth more.
 
-Tiers and badges live together on one tab (**Ranks** in the tab bar) since
+Tiers and badges live together on one tab (**Conquest** in the tab bar) since
 they're both answering the same question — where do I stand — just at
 different timescales: tiers reset every month, badges are what you keep.
 
@@ -229,20 +242,20 @@ and 31-day months automatically.
 
 | Tier | Needs | Note |
 |---|---|---|
-| Foundation | 25% | Very reachable |
-| Momentum | 45% | |
-| Consistency | 65% | |
-| **Discipline** | **80%** | **Counts toward prestige badges** |
-| Relentless | 92% | The top |
+| Ashborn | 25% | Very reachable |
+| Firebrand | 45% | |
+| Unbroken | 65% | |
+| **Runebound** | **80%** | **Counts toward prestige badges** |
+| Hellsbane | 92% | The top |
 
 Because misses reduce your total permanently, enough of them will put the top
 tier mathematically out of reach before the month ends. The app tells you when
 that's happened, and frames it as "aim for it next month" — because that's what
 it is. The rest of the month still counts and the lower tiers are still real.
 
-**There are no dead months.** If a month goes so badly that even Foundation is
-out of reach, the app opens a **Second Wind** goal — finish with 70% of
-everything still on the table and you earn a Second Wind badge. It's built from
+**There are no dead months.** If a month goes so badly that even Ashborn is
+out of reach, the app opens a **Blood Debt** goal — finish with 70% of
+everything still on the table and you earn a Blood Debt badge. It's built from
 what's actually left, so it is always reachable, and it re-opens lower if things
 keep sliding. You can always still climb to something.
 
@@ -251,18 +264,18 @@ keep sliding. You can always still climb to something.
 At month end the tiers reset, but the badge you earned is yours permanently and
 lands in your collection.
 
-Hit **Discipline or higher** in back-to-back months and you build a chain.
+Hit **Runebound or higher** in back-to-back months and you build a chain.
 Consecutive qualifying months earn rare prestige badges:
 
-- **3 months → Ember**
-- **6 months → Aurora**
-- **12 months → Eclipse**
+- **3 months → Hellforged**
+- **6 months → Dreadhelm**
+- **12 months → Undying**
 
-Note that the chain qualifies at Discipline, not the top tier — one merely very
+Note that the chain qualifies at Runebound, not the top tier — one merely very
 good month won't break a year-long run.
 
-Badges get visibly more elaborate as they get rarer. Foundation is a struck gold
-shield; Eclipse is a black sun with a rotating gold corona. You can tell rank at
+Badges get visibly more elaborate as they get rarer. Ashborn is the painted mountain;
+Undying is the one-year shield. You can tell rank at
 a glance.
 
 ---

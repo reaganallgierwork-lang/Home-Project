@@ -51,7 +51,7 @@ export function renderWeight(state) {
 
   if (section === 'nutrition') {
     el('screen-body').innerHTML = `
-      <div class="topbar"><h1>Body</h1></div>
+      <div class="topbar"><h1>Vessel</h1></div>
       ${toggle}
       <div id="bodyContent"></div>`;
     wireToggle();
@@ -75,7 +75,7 @@ export function renderWeight(state) {
 
   el('screen-body').innerHTML = `
     <div class="topbar">
-      <h1>Body<div class="sub">${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} logged</div></h1>
+      <h1>Vessel<div class="sub">${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} logged</div></h1>
     </div>
     ${toggle}
 

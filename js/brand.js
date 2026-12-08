@@ -5,7 +5,7 @@
    README's "Brand art" section for how). This module is the one place that
    says which piece of art stands for which thing in the app:
 
-     badges      the monthly tiers, Second Wind and the prestige chain
+     badges      the monthly tiers, Blood Debt and the prestige chain
      medallions  a habit's icon, when the board has a painted one for it
      shields     the streak milestones (7 / 30 / 90 days, 1 year)
 
@@ -20,12 +20,12 @@ const BASE = 'assets/brand/';
 
 /** Badge art key (config.js `art`) -> painted badge on the board. */
 export const BADGE_ART = {
-  bronze: 'badge-mountain',      // Foundation — the climb begins
-  steel: 'badge-flame',          // Momentum — it's lit
-  gold: 'badge-hourglass',       // Consistency — time on task
-  platinum: 'badge-rune',        // Discipline — the board's own Discipline rune
-  prismatic: 'badge-skullcrown', // Relentless — the crowned skull
-  comeback: 'badge-blood',       // Second Wind — bled for it
+  bronze: 'badge-mountain',      // Ashborn — the climb begins
+  steel: 'badge-flame',          // Firebrand — it's lit
+  gold: 'badge-hourglass',       // Unbroken — time on task
+  platinum: 'badge-rune',        // Runebound — the struck rune
+  prismatic: 'badge-skullcrown', // Hellsbane — the crowned skull
+  comeback: 'badge-blood',       // Blood Debt — bled for it
   ember: 'shield-90',            // 3 months running — the 90-day shield
   aurora: 'badge-helmet',        // 6 months running
   eclipse: 'shield-365',         // 12 months running — the 1-year shield
@@ -45,7 +45,7 @@ export const MEDALLION = {
   skull: 'badge-demon',
   ring: 'badge-ring',
 };
-/* No droplet: the board's only drop is the blood-red Second Wind badge, which
+/* No droplet: the board's only drop is the blood-red Blood Debt badge, which
    would read wrong for water, so Hydration keeps the framed line icon. */
 
 /** Streak milestones, lowest first. */

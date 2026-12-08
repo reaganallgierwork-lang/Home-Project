@@ -205,8 +205,8 @@ console.log('\n8. Badges and the prestige chain');
   const tierBadges = r.badges.earned.filter((b) => b.kind === 'tier');
   ok('one tier badge per month', tierBadges.length === 4, `got ${tierBadges.length}`);
   ok('finished months are permanent', tierBadges.filter((b) => !b.provisional).length === 4);
-  ok('3-month prestige badge earned', r.badges.earned.some((b) => b.name === 'Ember'));
-  ok('6-month not yet', !r.badges.earned.some((b) => b.name === 'Aurora'));
+  ok('3-month prestige badge earned', r.badges.earned.some((b) => b.name === 'Hellforged'));
+  ok('6-month not yet', !r.badges.earned.some((b) => b.name === 'Dreadhelm'));
   ok('chain length is 4', r.badges.settledChain === 4, `got ${r.badges.settledChain}`);
 
   // Break the chain: make February a weak month
@@ -216,7 +216,7 @@ console.log('\n8. Badges and the prestige chain');
   st2.habits.forEach((h) => { h.createdAt = '2026-01-01'; });
   const r2 = compute(st2, '2026-05-10');
   ok('a weak month breaks the chain', r2.badges.settledChain === 2, `got ${r2.badges.settledChain}`);
-  ok('and the 3-month badge is not awarded', !r2.badges.earned.some((b) => b.name === 'Ember'));
+  ok('and the 3-month badge is not awarded', !r2.badges.earned.some((b) => b.name === 'Hellforged'));
 }
 
 /* ------------------------------------------------------------------ */

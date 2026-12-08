@@ -327,7 +327,7 @@ function buildMonths(state, byDay, days, endDay) {
     const allLocked = tiers.every((t) => t.reached || t.locked) && achieved < tiers.length - 1;
 
     /* ---- the guardrail: no dead months ----
-       If even the bottom rung goes out of reach, a Second Wind goal opens,
+       If even the bottom rung goes out of reach, a Blood Debt goal opens,
        pitched at a share of everything still on the table. It re-anchors if a
        further bad stretch would put it out of reach too, so there is always a
        live target — a bad month caps your ceiling, it never empties the month.

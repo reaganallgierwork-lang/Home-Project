@@ -119,7 +119,7 @@ function renderHome(state, unit) {
 
   el('screen-train').innerHTML = `
     <div class="topbar">
-      <h1>Train<div class="sub">${state.sessions.length} ${state.sessions.length === 1 ? 'workout' : 'workouts'} logged</div></h1>
+      <h1>Arena<div class="sub">${state.sessions.length} ${state.sessions.length === 1 ? 'workout' : 'workouts'} logged</div></h1>
       <button class="icon-btn" id="libBtn" aria-label="Exercise library">${icon('library', 19)}</button>
     </div>
 
@@ -238,7 +238,7 @@ function openRoutines() {
   const state = store.get();
   const close = sheet(`
     <h3>Workout routines</h3>
-    <div class="lede">Import a program from a spreadsheet (.xlsx or .csv) and each day's workout lands on its date — on Home as the Workout of the day, and on the History calendar. Tap a routine to edit its days or clear it.</div>
+    <div class="lede">Import a program from a spreadsheet (.xlsx or .csv) and each day's workout lands on its date — in the Citadel as Today's battle, and on the Chronicle calendar. Tap a routine to edit its days or clear it.</div>
     ${state.programs.map((p) => {
     const span = store.programSpan(p.id);
     return `
@@ -1538,7 +1538,7 @@ function renderExercise(state, unit) {
       </div>` : `<div class="empty"><div class="big">${icon('chartLine', 34)}</div>No history yet. Log a workout with this in it.</div>`}
 
     ${days.length ? `
-      <div class="section-title">Recent sessions</div>
+      <div class="section-title">Recent battles</div>
       ${days.map((d) => {
     const rs = byDay.get(d);
     return `<div class="wcard static">

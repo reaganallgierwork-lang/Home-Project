@@ -44,16 +44,16 @@
      stepLabel (counter habits only) what one tap is called, e.g. 'cup'.
    ------------------------------------------------------------------------- */
 export const DEFAULT_HABITS = [
-  { name: 'No alcohol',        icon: 'noAlcohol', type: 'binary', weight: 20 },
-  { name: 'Training',          icon: 'dumbbell',  type: 'binary', weight: 20 },
-  { name: 'McGill Big Three',  icon: 'spine',     type: 'binary', weight: 18 },
-  { name: 'Sleep quality',     icon: 'moon',      type: 'scale',  weight: 12, max: 10, threshold: 6, inputStyle: 'rating' },
-  { name: 'Bible reading',     icon: 'book',      type: 'binary', weight: 10 },
-  { name: 'Protein target',    icon: 'utensils',  type: 'binary', weight: 10 },
+  { name: 'Clean Blood',       icon: 'noAlcohol', type: 'binary', weight: 20 },
+  { name: 'War Drills',        icon: 'dumbbell',  type: 'binary', weight: 20 },
+  { name: 'Spine of Steel',    icon: 'spine',     type: 'binary', weight: 18 },
+  { name: 'Dead Sleep',        icon: 'moon',      type: 'scale',  weight: 12, max: 10, threshold: 6, inputStyle: 'rating' },
+  { name: 'Holy Writ',         icon: 'book',      type: 'binary', weight: 10 },
+  { name: 'Feed the Beast',    icon: 'utensils',  type: 'binary', weight: 10 },
   /* Hydration counts 8oz cups toward a 150oz daily goal. Each cup is worth
      a pro-rata share of the habit's points (8/150 of it), and hitting the
      full 150oz is what keeps the streak alive. */
-  { name: 'Hydration',         icon: 'droplet',   type: 'scale',  weight: 10, max: 150, threshold: 150, step: 8, unit: 'oz', stepLabel: 'cup', inputStyle: 'counter' },
+  { name: 'Quench the Fire',   icon: 'droplet',   type: 'scale',  weight: 10, max: 150, threshold: 150, step: 8, unit: 'oz', stepLabel: 'cup', inputStyle: 'counter' },
 ];
 
 /* ---------------------------------------------------------------------------
@@ -98,12 +98,12 @@ export const DEFAULTS = {
   /* Reaching this tier or higher makes a month "qualifying" for the multi-month
      prestige badges. It's 0-based and deliberately NOT the top tier, so one
      merely-very-good month doesn't snap a long chain.
-     3 = the 4th tier, Discipline. */
+     3 = the 4th tier, Runebound. */
   metaQualifyTierIndex: 3,
 
   /* ---- The no-dead-months guardrail ---------------------------------------
      If a month ever goes so sideways that even the FIRST tier is out of
-     mathematical reach, the app opens a Second Wind goal instead: earn this
+     mathematical reach, the app opens a Blood Debt goal instead: earn this
      share of everything still on the table between now and month end. It's
      reachable by construction, so there is always something live to chase. */
   comebackGoalShare: 0.7,
@@ -135,19 +135,19 @@ export const DEFAULTS = {
    more elaborate as you climb.
    ------------------------------------------------------------------------- */
 export const TIERS = [
-  { name: 'Foundation',  art: 'bronze',    blurb: 'You showed up. That is the whole game.' },
-  { name: 'Momentum',    art: 'steel',     blurb: 'It is starting to carry itself.' },
-  { name: 'Consistency', art: 'gold',      blurb: 'This is what a good month looks like.' },
-  { name: 'Discipline',  art: 'platinum',  blurb: 'Rare air. This one counts toward prestige.' },
-  { name: 'Relentless',  art: 'prismatic', blurb: 'Just about everything, just about every day.' },
+  { name: 'Ashborn',     art: 'bronze',    blurb: 'You walked into the fire. That is the whole game.' },
+  { name: 'Firebrand',   art: 'steel',     blurb: 'The fire is starting to carry itself.' },
+  { name: 'Unbroken',    art: 'gold',      blurb: 'Day after day, and nothing broke you.' },
+  { name: 'Runebound',   art: 'platinum',  blurb: 'Rare air. This one counts toward prestige.' },
+  { name: 'Hellsbane',   art: 'prismatic', blurb: 'Just about everything, just about every day. The pit fears you.' },
 ];
 
-/* The Second Wind badge — the guardrail reward, earned by finishing strong in a
+/* The Blood Debt badge — the guardrail reward, earned by finishing strong in a
    month that got away from you early. */
 export const COMEBACK_BADGE = {
-  name: 'Second Wind',
+  name: 'Blood Debt',
   art: 'comeback',
-  blurb: 'The month got away from you, and you closed it out anyway.',
+  blurb: 'The month got away from you, and you collected anyway.',
 };
 
 /* ---------------------------------------------------------------------------
@@ -155,7 +155,7 @@ export const COMEBACK_BADGE = {
    Rarer and visibly fancier the further you go.
    ------------------------------------------------------------------------- */
 export const META_BADGES = [
-  { months: 3,  name: 'Ember',   art: 'ember',   blurb: 'Three months in a row. A habit of having habits.' },
-  { months: 6,  name: 'Aurora',  art: 'aurora',  blurb: 'Half a year held together. Genuinely rare.' },
-  { months: 12, name: 'Eclipse', art: 'eclipse', blurb: 'Twelve straight months. This is the top of the mountain.' },
+  { months: 3,  name: 'Hellforged', art: 'ember',   blurb: 'Three months in a row, tempered in the pit.' },
+  { months: 6,  name: 'Dreadhelm',  art: 'aurora',  blurb: 'Half a year under the helm. Genuinely rare.' },
+  { months: 12, name: 'Undying',    art: 'eclipse', blurb: 'Twelve straight months. Nothing in the pit outlasts you.' },
 ];

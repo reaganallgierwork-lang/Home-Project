@@ -473,5 +473,33 @@ console.log('\nTraining plan: stored, cleaned on restore, looked up by date');
   ok('a session keeps its link to the planned workout', r.sessions[0].planId === 'w1');
 }
 
+console.log('\nTheme rename migration: old starter names take their themed names, once');
+{
+  const OLD = {
+    version: 1,
+    settings: { tierPercents: [0.25, 0.45, 0.65, 0.8, 0.92] },
+    habits: [
+      { id: 'a', name: 'Bible reading', type: 'binary', weight: 10, archived: false, createdAt: '2026-06-01' },
+      { id: 'b', name: '  cold PLUNGE ', type: 'binary', weight: 10, archived: false, createdAt: '2026-06-01' },
+      { id: 'c', name: 'My own thing', type: 'binary', weight: 10, archived: false, createdAt: '2026-06-01' },
+      { id: 'd', name: 'Hydration', type: 'binary', weight: 10, threshold: 3, max: 5, archived: true, createdAt: '2026-06-01' },
+    ],
+    log: { '2026-06-01': { a: 1, b: 1, c: 0 } },
+    seen: [],
+  };
+  const blob = new Blob([JSON.stringify(OLD)]);
+  blob.text = async () => JSON.stringify(OLD);
+  const r = await store.importBackup(blob);
+  const by = (id) => r.habits.find((h) => h.id === id);
+  ok('Bible reading becomes Holy Writ', by('a').name === 'Holy Writ');
+  ok('the match ignores case and stray spaces (Cold plunge -> Frozen Hell)', by('b').name === 'Frozen Hell');
+  ok('a name that is not on the list is left exactly as typed', by('c').name === 'My own thing');
+  ok('an archived habit is renamed too', by('d').name === 'Quench the Fire');
+  ok('the Hydration migration still found its habit before the rename', by('d').inputStyle === 'counter');
+  ok('ids and history are untouched', r.log['2026-06-01'].a === 1 && r.log['2026-06-01'].b === 1);
+  store.save();
+  ok('the flag is persisted so a later rename back is never undone', JSON.parse(mem['habitforge.v1']).migratedThemeNamesV1 === true);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
