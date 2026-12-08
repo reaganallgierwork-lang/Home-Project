@@ -872,7 +872,7 @@ function renderProgress(state) {
   }).join('');
   const nextTier = m.next ? m.tiers[m.next.index] : null;
   const climb = `
-    <div class="climb" style="--art:url('${brandSrc('bg-gate', 'jpg')}')">
+    <div class="climb" style="--art:url('${brandSrc('bg-citadel', 'jpg')}')">
       <div class="climb-title"><span>Greater</span><span>than yesterday</span></div>
       <svg class="climb-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <line class="beam ${summit ? 'lit' : ''}" x1="${peak.x}" y1="${peak.y}" x2="${peak.x}" y2="0"/>
@@ -1366,7 +1366,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 44</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 45</div>`;
 
   const close = modal(body);
 

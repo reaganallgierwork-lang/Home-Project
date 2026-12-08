@@ -27,8 +27,9 @@ declared and the app stays dark whatever the phone asks for.
 - **Painted art** — `assets/brand/` holds the board's own art, cut straight
   from the board image: the emblem and wordmark, the 15 painted badges, the
   7/30/90-day and 1-year streak shields, the icon/runes/mark/seal marks, the
-  red Discipline rune, and three backgrounds (the citadel on the Citadel tab, the
-  gate on Conquest). `js/brand.js` maps them onto the app: tier badges, habit medallions
+  red Discipline rune. The castle behind the Citadel and Conquest tabs is a
+  separate, sharper rendering, composited onto a hell sky
+  (`assets/brand/bg-citadel.jpg`). `js/brand.js` maps them onto the app: tier badges, habit medallions
   (habits whose icon has no painted medallion get the line icon set in a
   struck gold frame), milestone shields. The home-screen icons in `icons/` are
   regenerated from the emblem.
