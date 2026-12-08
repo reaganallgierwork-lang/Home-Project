@@ -16,7 +16,8 @@
      feast   a fire roar with crackle and a low growl
      quench  per cup: a water drop, then the hiss of steam off the embers;
              the goal cup adds a low gold bell
-     frost   ice cracking: a sharp snap and glassy high partials, tinkling
+     frost   ice freezing: a snap and boom, then a run of fine crackles as
+             it spreads, lake-ice chirps and a frosty hiss
      soul    a ghostly wail sliding down, with breath
      fire    a bigger fire roar
      gold    two bright coin chimes
@@ -73,6 +74,7 @@ export async function measure(theme, opts = {}) {
   const buf = await off.startRendering();
   [ac, master, noiseBuf] = live;
   const d = buf.getChannelData(0);
+  if (opts.raw) return Array.from(d);
   let peak = 0, sum = 0, lastLoud = 0;
   for (let i = 0; i < d.length; i++) {
     const v = Math.abs(d[i]);
@@ -195,13 +197,30 @@ const SFX = {
     }
     if (full) bell(t + 0.3, 392, [1, 2.76, 5.4], { peak: 0.08, dec: 1.1 });
   },
+  /* Freezing ice: the snap of the first fracture and a low boom through the
+     sheet, then a dense run of tiny crackles that quickens as the ice
+     spreads and thins as it sets, a few short "pew" chirps (the sound of a
+     frozen lake settling), and a faint frosty hiss underneath. */
   frost(t, s) {
-    noise(t, { type: 'highpass', freq: 2000, peak: 0.32 * s, dec: 0.07 });            // the crack
-    noise(t + 0.03, { type: 'bandpass', freq: 5200, q: 4, peak: 0.12 * s, dec: 0.2 });
-    bell(t, rnd(2300, 2500), [1, 1.58, 2.21], { peak: 0.06 * s, dec: 0.5 });
-    for (let i = 0; i < 6; i++) {
-      tone(t + 0.08 + i * rnd(0.04, 0.08), rnd(3000, 5200), { peak: 0.03 * s, dec: rnd(0.08, 0.2) });
+    noise(t, { type: 'highpass', freq: 3000, peak: 0.3 * s, att: 0.001, dec: 0.035 });     // the snap
+    tone(t, 95, { peak: 0.16 * s, att: 0.002, dec: 0.18, glide: 60 });                      // boom
+    /* the crackle: grains bunch up (the ice spreading), then space out (setting) */
+    let at = t + 0.02;
+    for (let i = 0; i < 34; i++) {
+      const k = i / 33;
+      const gap = 0.013 + 0.034 * Math.pow(Math.abs(k - 0.35) / 0.65, 1.6) + rnd(0, 0.018);
+      at += gap;
+      const pop = Math.random() < 0.22;                                                       // a few deeper pops
+      noise(at, {
+        type: 'bandpass', freq: pop ? rnd(700, 1600) : rnd(2400, 7500), q: pop ? 2.5 : rnd(3, 8),
+        peak: rnd(0.06, 0.2) * s * (1 - 0.55 * k), att: 0.001, dec: pop ? rnd(0.01, 0.022) : rnd(0.003, 0.009),
+      });
     }
+    for (let i = 0; i < 3; i++) {                                                           // "pew" chirps
+      const c = t + 0.1 + i * rnd(0.14, 0.24);
+      tone(c, rnd(3200, 4200), { peak: 0.03 * s, att: 0.002, dec: rnd(0.06, 0.1), glide: rnd(380, 650) });
+    }
+    noise(t + 0.03, { type: 'bandpass', freq: 8000, q: 1.5, peak: 0.009 * s, att: 0.05, dec: 0.5 }); // frost hiss
   },
   soul(t, s) {
     const o = tone(t, 440, { type: 'triangle', peak: 0.1 * s, att: 0.12, dec: 1.0, glide: 300 });
@@ -223,7 +242,7 @@ const SFX = {
    render about 10 dB quieter than the tonal ones at the same settings, so
    each is lifted to sit within a few dB of the anvil. Values from rendering
    every sound offline with measure(). */
-const TRIM = { blood: 2.5, feast: 2.4, frost: 2.8, fire: 2.0, gold: 1.5, soul: 1.2, quench: 1.6 };
+const TRIM = { blood: 2.5, feast: 2.4, frost: 3.6, fire: 2.0, gold: 1.5, soul: 1.2, quench: 1.6 };
 
 function run(theme, t, s, full) {
   const trim = ac.createGain();

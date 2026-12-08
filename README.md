@@ -74,7 +74,7 @@ declared and the app stays dark whatever the phone asks for.
   training, a wet splatter then a small chime for Clean Blood, six climbing
   stone tones for Spine of Steel, a sinking breath and drone for sleep, a
   held chord and bell for Holy Writ, a fire roar and growl for Feed the
-  Beast, an ice crack and tinkle for Frozen Hell, and per cup of water a drop
+  Beast, the crackle of ice freezing over for Frozen Hell, and per cup of water a drop
   then the hiss of steam (the goal cup adds a low bell). Levels were measured
   offline and trimmed so no task is much louder than another. Settings →
   Sound: On / Quiet / Off. An iPhone's silent switch mutes them.
