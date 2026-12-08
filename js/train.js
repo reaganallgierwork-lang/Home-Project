@@ -27,6 +27,7 @@ import {
   resolveWorkoutName, formatClockDigits, isUnnamedWorkout,
 } from './workouts.js';
 import { icon } from './icons.js';
+import { burst } from './fx.js';
 import { readTable, parseRoutine, buildPlan, programNameFrom, shiftDay } from './importer.js';
 import { openSheet as sheet, closeAllSheets as closeAll } from './sheet.js';
 import { el, esc, toast } from './dom.js';
@@ -1260,6 +1261,8 @@ function wireLogBlock(state, session, unit) {
       store.saveSession(session);
       refreshTotals(state, session, unit);
       buzz();
+      /* A finished set strikes the anvil — a smaller version of Training's. */
+      if (s.done) { burst('forge', btn, { scale: 0.6 }); btn.classList.add('fx-pop'); } else btn.classList.remove('fx-pop');
     };
   });
   document.querySelectorAll('[data-ss]').forEach((inp) => {

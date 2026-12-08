@@ -1661,3 +1661,22 @@ body {
   .pnode.next .pn-disc { animation: none; }
   .cit-ring .fill { transition: none; }
 }
+
+/* ============================================================================
+   CHECK-OFF EFFECTS — the canvas fx.js draws on, and the row flash
+   ========================================================================== */
+#fx {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 75;
+  pointer-events: none;
+}
+/* The row answers the burst in the effect's own colour, then settles. */
+.habit.fx-glow { animation: fxglow .85s ease-out; }
+@keyframes fxglow {
+  0%   { box-shadow: 0 0 0 1px rgba(var(--fx-tint), .9), 0 0 28px rgba(var(--fx-tint), .55), inset 0 0 22px rgba(var(--fx-tint), .25); }
+  100% { box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+}
+.check.fx-pop, .tick.fx-pop { animation: fxpop .38s cubic-bezier(.2,1.6,.4,1); }
+@keyframes fxpop { 0% { transform: scale(.7); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .habit.fx-glow, .check.fx-pop, .tick.fx-pop { animation: none; }
+}

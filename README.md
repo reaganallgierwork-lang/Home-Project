@@ -56,6 +56,18 @@ declared and the app stays dark whatever the phone asks for.
   `js/store.js` — Cold plunge becomes Frozen Hell, for example). A habit you
   named yourself is never touched, and you can rename anything back in
   Settings.
+- **Check-off effects** — checking anything off sets off a burst themed on
+  the task (`js/fx.js`), drawn on one canvas that is idle the rest of the
+  time: training strikes an anvil (sparks and a shockwave), Clean Blood
+  flings blood drops that leave gold behind, Spine of Steel lights a column
+  of vertebra runes, Dead Sleep rolls dark smoke, Holy Writ throws light rays
+  and small crosses, Feed the Beast licks up flame, Frozen Hell cracks ice
+  shards and a frost ring, and every cup of water drops onto embers and
+  hisses into steam (the cup that meets the goal lands bigger). A rating's
+  burst grows with the rating; a finished workout set gets a small anvil
+  strike. The effect is picked from the habit's icon, then its name, and
+  anything unrecognised gets gold sparks. Un-checking is quiet. With the
+  phone's Reduce Motion on, it's a single soft ring.
 - The board's armored figure and its "Doomslayer" badge label were left out
   on purpose: they read as a specific game's character, and this site is
   public.

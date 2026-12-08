@@ -32,6 +32,7 @@ import { openFoodEntrySheet, openDayMealsSheet } from './nutrition.js';
 import { openEntry as openCycleEntry } from './cycle.js';
 import { icon, PICKER_ICONS, hasIcon } from './icons.js';
 import { habitGlyph, MEDALLION, MILESTONES, BADGE_ART, src as brandSrc } from './brand.js';
+import { burst, glowRow, themeFor } from './fx.js';
 import { openSheet as modal } from './sheet.js';
 import { el, esc, toast } from './dom.js';
 
@@ -429,16 +430,27 @@ function renderToday(state) {
       const on = store.getEntry(viewDay, id) === 1;
       store.setEntry(viewDay, id, on ? null : 1);
       buzz();
+      /* Checking it off sets off that habit's own effect; un-checking is quiet. */
+      if (!on) celebrateHabit(id, b);
       refresh();
+      if (!on) glowHabitRow(id);
     };
   });
   document.querySelectorAll('#screen-today .scale button').forEach((b) => {
     b.onclick = () => {
       const id = b.parentElement.dataset.habit;
       const val = +b.dataset.val;
-      store.setEntry(viewDay, id, store.getEntry(viewDay, id) === val ? null : val);
+      const clearing = store.getEntry(viewDay, id) === val;
+      store.setEntry(viewDay, id, clearing ? null : val);
       buzz();
+      /* A rating's burst scales with the rating: a 2 is a flicker, a 10 is
+         the full effect. */
+      if (!clearing) {
+        const h = habitById(id);
+        celebrateHabit(id, b, { scale: 0.45 + 0.6 * (val / (h?.max || 5)) });
+      }
       refresh();
+      if (!clearing) glowHabitRow(id);
     };
   });
   document.querySelectorAll('#screen-today .counter .ctr-btn').forEach((b) => {
@@ -457,7 +469,17 @@ function renderToday(state) {
          not a real 0 worth remembering. */
       store.setEntry(viewDay, id, next > 0 ? next : null);
       buzz();
+      /* Every tap up fires the effect (one cup of water, one cup's burst);
+         the tap that crosses the goal lands bigger. Tapping down is quiet. */
+      if (next > cur) {
+        const h = habitById(id);
+        const goal = h?.max || 0;
+        const full = goal > 0 && cur < goal && next >= goal;
+        const theme = themeFor(h);
+        celebrateHabit(id, b, theme === 'quench' ? { full } : { scale: full ? 1.1 : 0.6 });
+      }
       refresh();
+      if (next > cur) glowHabitRow(id);
     };
   });
   document.querySelectorAll('#screen-today .ctr-enter').forEach((b) => {
@@ -1333,7 +1355,7 @@ function openSettings() {
     <button class="btn danger" id="doReset">Erase everything and start over</button>
 
     <button class="btn ghost" id="closeSettings" style="margin-top:18px">Done</button>
-    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 42</div>`;
+    <div class="app-footer" id="appFooter">Ascent · v2.0 · build 43</div>`;
 
   const close = modal(body);
 
@@ -1670,6 +1692,19 @@ function confetti() {
 }
 
 /** A tiny haptic tick on phones that support it. */
+/* ---- check-off effects (see fx.js) ---- */
+function habitById(id) {
+  return store.get().habits.find((h) => h.id === id);
+}
+function celebrateHabit(id, target, opts) {
+  burst(themeFor(habitById(id)), target, opts);
+}
+function glowHabitRow(id) {
+  const ctl = document.querySelector(`#screen-today [data-habit="${id}"]`);
+  glowRow(ctl?.closest('.habit'), themeFor(habitById(id)));
+  if (ctl?.classList.contains('check')) ctl.classList.add('fx-pop');
+}
+
 function buzz() {
   try { navigator.vibrate?.(12); } catch { /* not supported, no matter */ }
 }
