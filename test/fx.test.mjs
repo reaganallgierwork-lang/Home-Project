@@ -41,11 +41,29 @@ console.log('\nThe 5-second freeze timeline');
   let mono = true; for (let t = 0; t < tl.inEnd; t += 0.05) if (freezeFront(t + 0.05) < freezeFront(t)) mono = false;
   ok('only advances while freezing in', mono);
   const ev = freezeEvents(tl);
+  const { FREEZE_CUES } = await import('../js/freeze-cues.js');
+  ok('the fractures are the cracks found in the recording', ev.length === FREEZE_CUES.length && ev.every((e, i) => e.t === FREEZE_CUES[i][0]));
   ok('every fracture lands inside the 5 s', ev.every((e) => e.t > 0 && e.t < tl.end));
   ok('fractures are in time order (screen and sound read the same list)', ev.every((e, i) => !i || ev[i - 1].t <= e.t));
-  const spread = ev.filter((e) => e.t <= tl.inEnd).length, recede = ev.filter((e) => e.t > tl.holdEnd).length;
-  ok('most fractures come while the ice spreads', spread > recede && spread >= 25);
-  ok('cracks keep coming as it recedes, so the sound lasts the whole time', recede >= 8 && ev[ev.length - 1].t > 4);
+  ok('the cracks on screen jump at least 10 times while the ice spreads', ev.filter((e) => e.t <= tl.inEnd).length >= 10);
+  ok('cracks are still heard as it recedes', ev.some((e) => e.t > tl.holdEnd) && ev[ev.length - 1].t > 3.5);
+  ok('each fracture carries the front it reveals', ev.every((e) => Math.abs(e.f - freezeFront(e.t, tl)) < 1e-9));
+
+  const { arrivalField } = await import('../js/fx.js');
+  const W = 390, H = 844, edgeMeans = () => {
+    const at = arrivalField(W, H), m = (pts) => pts.reduce((s, [x, y]) => s + at(x, y), 0) / pts.length;
+    const along = (n, f) => Array.from({ length: n }, (_, i) => f((i + 0.5) / n));
+    const inset = 60;
+    return [m(along(20, (k) => [inset, k * H])), m(along(20, (k) => [W - inset, k * H])),
+      m(along(20, (k) => [k * W, inset])), m(along(20, (k) => [k * W, H - inset]))];
+  };
+  let uneven = 0;
+  for (let i = 0; i < 20; i++) { const e = edgeMeans(); if (Math.max(...e) - Math.min(...e) > 0.05) uneven++; }
+  ok('the ice does not come in evenly from every edge (most runs)', uneven >= 14);
+  const at = arrivalField(W, H);
+  let lo = 1, hi = 0;
+  for (let x = 0; x <= W; x += 13) for (let y = 0; y <= H; y += 13) { const v = at(x, y); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  ok('edges freeze first and the last point freezes near the end of the spread', lo === 0 && hi > 0.75 && hi < 1.4);
 }
 
 console.log('\nSound');
@@ -55,6 +73,15 @@ sfx.setSoundLevel(0.5); ok('the level takes Quiet (0.5)', sfx.soundLevel() === 0
 sfx.setSoundLevel(7); ok('an out-of-range level is clamped', sfx.soundLevel() === 1);
 sfx.setSoundLevel('junk'); ok('a junk level falls back to on', sfx.soundLevel() === 1);
 ok('play() outside a browser is a harmless no-op', (() => { try { sfx.play('forge'); return true; } catch { return false; } })());
+const { readFileSync, statSync } = await import('node:fs');
+const swSrc = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+for (const f of ['freeze.mp3', 'frost.mp3']) {
+  const u = new URL('../assets/sfx/' + f, import.meta.url);
+  let size = 0; try { size = statSync(u).size; } catch {}
+  ok(`the ${f} recording ships and is small (${(size / 1024).toFixed(0)} KB)`, size > 5000 && size < 120000);
+  ok(`${f} is cached for offline use`, swSrc.includes(`'./assets/sfx/${f}'`));
+}
+ok('the crack cues are cached for offline use', swSrc.includes("'./js/freeze-cues.js'"));
 const { DEFAULTS } = await import('../js/config.js');
 ok('sound is on by default', DEFAULTS.soundFx === 1);
 

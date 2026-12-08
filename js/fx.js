@@ -32,6 +32,7 @@
 
 import { resolveIcon } from './icons.js';
 import { play, playFreeze } from './sfx.js';
+import { FREEZE_CUES } from './freeze-cues.js';
 
 /* ---------- which effect a habit gets ---------- */
 
@@ -468,15 +469,16 @@ function hiss(x, y, k) {
    (5 s). Three layers on their own canvas, under the particle canvas, never
    taking a tap:
      frost   a soft crystalline sheet, drawn on a coarse grid and scaled up,
-             whose front is ragged noise rather than a clean line; thick at
+             whose front is uneven — each edge at its own speed, fingers
+             running ahead — rather than a clean line; thick at
              the edges, a thin glaze by the centre, a bright rim where it is
              freezing right now
      cracks  fracture lines grown from the edges inward, branching; they
              jump forward in snaps at the fracture moments below
      glints  a few points of light catching in the ice
-   The fracture moments are generated here once and handed to the sound
-   (sfx.js playFreeze), so every jump of the cracks on screen is a crack you
-   hear at the same instant.
+   The sound is a real recording (assets/sfx/freeze.mp3) and the moments
+   the cracks jump are the cracks found in it (js/freeze-cues.js), so every
+   jump on screen is a crack you hear at the same instant.
    ========================================================================== */
 
 export const FREEZE_TL = { inEnd: 2.2, holdEnd: 2.8, end: 5.0 };
@@ -490,29 +492,15 @@ export function freezeFront(t, tl = FREEZE_TL) {
   return 0;
 }
 
-/** The fracture moments: dense while the ice is racing in, a few while it
-    holds, thinning as it recedes. [{ t, a (strength), heavy, f (front) }] */
-export function freezeEvents(tl = FREEZE_TL, rand = Math.random) {
-  const ev = [];
-  /* spreading: spaced by the front's speed, so the cracks come fastest
-     when the ice is moving fastest */
-  const N = 30;
-  for (let i = 1; i <= N; i++) {
-    const k = i / N;
-    const t = (Math.acos(1 - 2 * k) / Math.PI) * tl.inEnd;         // inverse of the ease: equal front steps
-    const jt = Math.min(tl.inEnd, Math.max(0.06, t + (rand() - 0.5) * 0.05));
-    ev.push({ t: jt, a: 0.55 + 0.45 * rand(), heavy: rand() < 0.22, f: freezeFront(jt, tl) });
-  }
-  for (let i = 0; i < 4; i++) {
-    const t = tl.inEnd + 0.08 + rand() * (tl.holdEnd - tl.inEnd - 0.1);
-    ev.push({ t, a: 0.35 + 0.3 * rand(), heavy: false, f: 1 });
-  }
-  for (let i = 0; i < 12; i++) {
-    const k = Math.pow(i / 12, 1.4);
-    const t = tl.holdEnd + 0.1 + k * (tl.end - tl.holdEnd - 0.5);
-    ev.push({ t, a: (0.5 - 0.35 * (i / 12)) * (0.7 + 0.3 * rand()), heavy: i === 0, f: freezeFront(t, tl) });
-  }
-  return ev.sort((a, b) => a.t - b.t);
+/** The fracture moments: the cracks in the recording itself
+    (js/freeze-cues.js, found by onset detection on assets/sfx/freeze.mp3),
+    so the cracks on screen jump exactly when you hear the ice go.
+    [{ t, a (strength), heavy, f (front) }] */
+export function freezeEvents(tl = FREEZE_TL, cues = FREEZE_CUES) {
+  return cues
+    .filter(([t]) => t > 0 && t < tl.end)
+    .map(([t, a]) => ({ t, a: Math.max(0.3, a), heavy: a >= 0.7, f: freezeFront(t, tl) }))
+    .sort((x, y) => x.t - y.t);
 }
 
 let fz = null;            // the running freeze, or null
@@ -533,17 +521,38 @@ function vnoise(seed) {
   };
 }
 
+/* When the ice reaches each point (0 = at once, ~1 = last), made uneven on
+   purpose: each edge freezes at its own speed, broad noise pushes whole
+   regions ahead or behind, and a ring of noise around the middle throws out
+   fingers of ice that run ahead of the rest. A new shape every time. */
+export function arrivalField(W, H) {
+  const k = Array.from({ length: 4 }, () => 0.68 + Math.random() * 0.7);   // left, right, top, bottom
+  const big = vnoise(Math.random() * 100), fine = vnoise(Math.random() * 100 + 20), fing = vnoise(Math.random() * 100 + 40);
+  const raw = (x, y) => Math.min(x / W / k[0], (W - x) / W / k[1], y / H / k[2], (H - y) / H / k[3]) * 2;
+  let m = 0;                                      // the last point to freeze, so the field still spans 0..1
+  for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) m = Math.max(m, raw(i / 40 * W, j / 40 * H));
+  return (x, y) => {
+    const d = raw(x, y) / m;
+    const a = Math.atan2((y - H / 2) / H, (x - W / 2) / W);
+    const finger = (fing(Math.cos(a) * 1.8 + 9, Math.sin(a) * 1.8 + 9) - 0.5) * 2;   // -1..1, round the ring
+    return Math.max(0, d * 0.84
+      + (big(x / 170, y / 170) - 0.5) * 0.5
+      + (fine(x / 60, y / 60) - 0.5) * 0.16
+      - finger * 0.34 * d);
+  };
+}
+
 function buildFreeze(W, H) {
   const CELL = 4;
   const gw = Math.ceil(W / CELL) + 1, gh = Math.ceil(H / CELL) + 1;
-  const nz = vnoise(Math.random() * 100), tex = vnoise(Math.random() * 100 + 50);
+  const tex = vnoise(Math.random() * 100 + 50);
+  const at = arrivalField(W, H);
   /* each cell: when the ice reaches it (0..1) and its sheen */
   const arrive = new Float32Array(gw * gh), sheen = new Float32Array(gw * gh);
   for (let y = 0; y < gh; y++) {
     for (let x = 0; x < gw; x++) {
       const px = x * CELL, py = y * CELL;
-      const d = Math.min(px / W, (W - px) / W, py / H, (H - py) / H) * 2;   // 0 edge -> 1 centre
-      arrive[y * gw + x] = Math.max(0, d * 0.86 + (nz(px / 70, py / 70) - 0.5) * 0.3);
+      arrive[y * gw + x] = at(px, py);
       sheen[y * gw + x] = Math.pow(tex(px / 12, py / 12), 1.5);
     }
   }
@@ -554,7 +563,7 @@ function buildFreeze(W, H) {
 
   /* cracks: walk inward from seeds around the edge, branching */
   const segs = [[], [], []];                  // by thickness level
-  const dist = (x, y) => Math.min(x / W, (W - x) / W, y / H, (H - y) / H) * 2;
+  const dist = at;
   const walk = (x, y, ang, lvl, maxD) => {
     let steps = 0;
     while (steps++ < 60) {
@@ -564,19 +573,20 @@ function buildFreeze(W, H) {
       const nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len;
       const dd = dist(nx, ny);
       if (dd > maxD || nx < -5 || ny < -5 || nx > W + 5 || ny > H + 5) break;
-      segs[lvl].push({ x1: x, y1: y, x2: nx, y2: ny, at: dist((x + nx) / 2, (y + ny) / 2) * 0.86 - 0.03 });
+      segs[lvl].push({ x1: x, y1: y, x2: nx, y2: ny, at: dist((x + nx) / 2, (y + ny) / 2) - 0.03 });
       if (lvl < 2 && Math.random() < (lvl === 0 ? 0.11 : 0.08)) {
         walk(nx, ny, ang + (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.5), lvl + 1, maxD * (0.75 + Math.random() * 0.2));
       }
       x = nx; y = ny;
     }
   };
-  const per = 2 * (W + H), seeds = Math.round(per / 210);
+  /* seeds scattered unevenly round the edge: some bunched, some gaps */
+  const per = 2 * (W + H), seeds = Math.round(per / 230 * (0.8 + Math.random() * 0.4));
   for (let i = 0; i < seeds; i++) {
-    let p = (i + Math.random() * 0.8) / seeds * per, x, y;
+    let p = Math.random() * per, x, y;
     if (p < W) { x = p; y = 0; } else if ((p -= W) < H) { x = W; y = p; } else if ((p -= H) < W) { x = W - p; y = H; } else { x = 0; y = H - (p - W); }
     const toward = Math.atan2(H / 2 - y, W / 2 - x) + (Math.random() - 0.5) * 0.9;
-    walk(x, y, toward, 0, 0.5 + Math.random() * 0.4);
+    walk(x, y, toward, 0, 0.38 + Math.random() * 0.34);
   }
   /* frost ferns: short feathery strokes, only in the thick ice by the edges */
   const ferns = [];
@@ -586,11 +596,11 @@ function buildFreeze(W, H) {
     const ang = Math.atan2(H / 2 - y, W / 2 - x) + (Math.random() - 0.5) * 1.6;
     const reach = 18 + Math.random() * 46;
     const ex = x + Math.cos(ang) * reach, ey = y + Math.sin(ang) * reach;
-    ferns.push({ x1: x, y1: y, x2: ex, y2: ey, ang, at: dist(ex, ey) * 0.86 });
+    ferns.push({ x1: x, y1: y, x2: ex, y2: ey, ang, at: dist(ex, ey) });
   }
   const glints = Array.from({ length: 22 }, () => {
     const x = Math.random() * W, y = Math.random() * H;
-    return { x, y, at: dist(x, y) * 0.86, ph: Math.random() * 6, sp: 3 + Math.random() * 4, r: 3 + Math.random() * 4 };
+    return { x, y, at: dist(x, y), ph: Math.random() * 6, sp: 3 + Math.random() * 4, r: 3 + Math.random() * 4 };
   });
   return { CELL, gw, gh, arrive, sheen, off, octx, img, segs, glints, ferns };
 }

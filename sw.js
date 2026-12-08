@@ -10,7 +10,7 @@
    every phone to throw away the old copy and pull the new one.
    ========================================================================== */
 
-const CACHE = 'ascent-v48';
+const CACHE = 'ascent-v49';
 
 const FILES = [
   './',
@@ -44,6 +44,9 @@ const FILES = [
   './js/fx.js',
   './js/sfx.js',
   './js/version.js',
+  './js/freeze-cues.js',
+  './assets/sfx/freeze.mp3',
+  './assets/sfx/frost.mp3',
   './icons/icon-192.png',
   './icons/icon-512.png',
   /* the brand board's painted art */

@@ -70,19 +70,28 @@ declared and the app stays dark whatever the phone asks for.
   habit gets frost whatever icon it has), then its icon, and anything
   unrecognised gets gold sparks. Un-checking is quiet. With the
   phone's Reduce Motion on, it's a single soft ring.
-- **Sound** — every effect has a matching sound, synthesised live in
-  `js/sfx.js` (Web Audio: no audio files, works offline): an anvil ring for
-  training, a wet splatter then a small chime for Clean Blood, six climbing
-  stone tones for Spine of Steel, a sinking breath and drone for sleep, a
-  held chord and bell for Holy Writ, a fire roar and growl for Feed the
-  Beast, for Frozen Hell, a 5-second freeze: ice creeps in from every
-  edge of the screen to the centre, holds, and recedes, under a deep,
-  ominous crackle where every crack you hear is a fracture drawn on screen
-  at the same moment (`freeze()` in `js/fx.js`, `playFreeze()` in
-  `js/sfx.js`), and per cup of water a drop
-  then the hiss of steam (the goal cup adds a low bell). Levels were measured
-  offline and trimmed so no task is much louder than another. Settings →
-  Sound: On / Quiet / Off. An iPhone's silent switch mutes them.
+- **Sound** — every effect has a matching sound. Most are synthesised live
+  in `js/sfx.js` (Web Audio): an anvil ring for training, a wet splatter
+  then a small chime for Clean Blood, six climbing stone tones for Spine of
+  Steel, a sinking breath and drone for sleep, a held chord and bell for
+  Holy Writ, a fire roar and growl for Feed the Beast, and per cup of water
+  a drop then the hiss of steam (the goal cup adds a low bell). Frozen Hell
+  uses **real recordings of ice** instead, because synthesised ice cracks
+  sounded like lasers: a 5-second freeze where ice creeps in from the edges
+  of the screen to the centre, holds, and recedes. Each edge freezes at its
+  own speed and fingers of ice run ahead, so the shape is different every
+  time. Under it you hear lake ice fracturing and crackling. The cracks on
+  screen jump at the moments the recording cracks; those moments were found
+  by onset detection and stored in `js/freeze-cues.js`. A counter tap gets
+  a 1.3-second cut of the same recording. Levels were measured offline and
+  trimmed so no task is much louder than another. Settings → Sound: On /
+  Quiet / Off. An iPhone's silent switch mutes them.
+
+  The ice sounds in `assets/sfx/` are cut, pitched down and mixed from two
+  Freesound recordings, both CC0 (public domain; credited here anyway):
+  ["Ice - Lake fractures"](https://freesound.org/s/737896/) by Vrymaa, and
+  ["Ice organic crack creak - Frozen vegetable"](https://freesound.org/s/522884/)
+  by Nakhas.
 - The board's armored figure and its "Doomslayer" badge label were left out
   on purpose: they read as a specific game's character, and this site is
   public.

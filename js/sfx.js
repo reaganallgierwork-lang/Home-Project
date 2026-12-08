@@ -1,11 +1,14 @@
 /* ============================================================================
    SFX — the sound under each check-off effect (fx.js).
    ----------------------------------------------------------------------------
-   Every sound is synthesised live with the Web Audio API: oscillators, noise
-   and filters, no audio files. So there is nothing to download, nothing to
-   cache, it works offline, and the page's content-security policy needs no
-   change. Each one is under about 1.3 seconds and pitched to sit under the
-   visual rather than over it.
+   Most sounds are synthesised live with the Web Audio API (oscillators,
+   noise and filters). The ice is the exception: synthesised ice cracks
+   sounded like lasers, so Frozen Hell plays real recordings of ice
+   (assets/sfx/freeze.mp3 and frost.mp3, cut from two CC0 Freesound
+   recordings — see js/freeze-cues.js), falling back to the synthesised
+   version until they have loaded. They are cached by the service worker,
+   so it all still works offline. Each short sound is under about 1.3
+   seconds and pitched to sit under the visual rather than over it.
 
      forge   an anvil strike: inharmonic metal partials ringing out over a
              hammer thud
@@ -16,10 +19,11 @@
      feast   a fire roar with crackle and a low growl
      quench  per cup: a water drop, then the hiss of steam off the embers;
              the goal cup adds a low gold bell
-     frost   ice freezing: a deep fracture and a slow, low run of crackles.
-             A full check-off gets the 5-second freeze instead (playFreeze),
-             synced to the screen icing over: impact, an ominous low bed,
-             creaks, and a crack at every fracture the screen draws
+     frost   recorded ice: a deep lake-ice fracture and crackle (frost.mp3).
+             A full check-off gets the 5-second freeze instead (playFreeze,
+             freeze.mp3): lake ice fracturing and crackling, synced to the
+             screen icing over — the cracks on screen jump on the cracks in
+             the recording
      soul    a ghostly wail sliding down, with breath
      fire    a bigger fire roar
      gold    two bright coin chimes
@@ -44,9 +48,49 @@ function ctx() {
   if (typeof window === 'undefined') return null;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (!ac) wire(new AC());
+  if (!ac) { wire(new AC()); decoding = decodeSamples(ac); }
   if (ac.state === 'suspended') ac.resume();
   return ac;
+}
+
+/* ---------- recorded samples ----------
+   Fetched a moment after the page loads (about 80 KB, then cached by the
+   service worker) and decoded when the first check-off creates the audio
+   context. Until then the synthesised versions stand in. */
+const SAMPLE_URLS = { freeze: 'assets/sfx/freeze.mp3', frost: 'assets/sfx/frost.mp3' };
+const samples = {};           // name -> AudioBuffer, once decoded
+let fetched = null;           // name -> Promise<ArrayBuffer|null>
+let decoding = null;          // Promise, settles when decoding is done (or failed)
+
+function prefetch() {
+  if (fetched || typeof window === 'undefined' || typeof fetch !== 'function') return;
+  fetched = {};
+  for (const [n, url] of Object.entries(SAMPLE_URLS)) {
+    fetched[n] = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  }
+}
+if (typeof window !== 'undefined') setTimeout(prefetch, 1500);
+
+function decodeSamples(context) {
+  prefetch();
+  if (!fetched) return Promise.resolve();
+  return Promise.all(Object.entries(fetched).map(([n, p]) => p
+    .then((ab) => ab && new Promise((res, rej) => {
+      /* the callback form too: older Safari has no promise here */
+      const r = context.decodeAudioData(ab.slice(0), res, rej);
+      if (r && r.then) r.then(res, rej);
+    }))
+    .then((b) => { if (b) samples[n] = b; })
+    .catch(() => {})));
+}
+
+/** Play a decoded sample through `dest`, from `offset` seconds in. */
+function playSample(name, t, gain, dest = master, offset = 0) {
+  const src = ac.createBufferSource(); src.buffer = samples[name];
+  const g = ac.createGain(); g.gain.value = gain;
+  src.connect(g).connect(dest);
+  src.start(t, Math.max(0, offset));
+  return src;
 }
 
 /* The output chain, on whichever context (a live one, or an offline one
@@ -317,18 +361,57 @@ function freezeSound(t, tl, events) {
 /* Measured: at 1.0 the freeze sits about 6 dB over a single check-off —
    a bigger moment, not a blast. */
 const FREEZE_TRIM = 1.0;
+/* Gains for the recordings (both files are normalised to a -1 dB peak),
+   measured to land at the same loudness as the synthesised versions they
+   replace. frost.mp3 goes through the frost TRIM as well. */
+const FREEZE_FILE = 0.29, FROST_FILE = 0.04;
+
+function synthFreeze(tl, events) {
+  const trim = ac.createGain(); trim.gain.value = FREEZE_TRIM; trim.connect(master);
+  const bus = master; master = trim;
+  try { freezeSound(ac.currentTime + 0.01, tl, events); } finally { master = bus; }
+}
 
 /** Play the freeze. Returns false (and plays nothing) when sound is off. */
 export function playFreeze(tl, events) {
   if (level <= 0) return false;
   try {
     if (!ctx()) return false;
-    const trim = ac.createGain(); trim.gain.value = FREEZE_TRIM; trim.connect(master);
-    const bus = master; master = trim;
-    try { freezeSound(ac.currentTime + 0.01, tl, events); } finally { master = bus; }
+    if (samples.freeze) { playSample('freeze', ac.currentTime + 0.01, FREEZE_FILE); return true; }
+    /* the very first check-off of a visit: the recording is still being
+       decoded (tens of milliseconds). Start it as soon as it is ready, that
+       far in, so it stays locked to the screen; if it never arrives, the
+       synthesised freeze plays instead. */
+    const asked = performance.now();
+    (decoding || Promise.resolve()).then(() => {
+      const late = (performance.now() - asked) / 1000;
+      if (samples.freeze && late < tl.end - 0.5) playSample('freeze', ac.currentTime + 0.005, FREEZE_FILE, master, late);
+      else if (late < 0.5) synthFreeze(tl, events);
+    });
     return true;
   } catch { return false; }
 }
+
+/** Offline render of the recorded freeze (decoded already), as measureFreeze. */
+export async function measureFreezeFile() {
+  if (ctx()) await decoding;
+  if (!samples.freeze) return { missing: true };
+  const live = [ac, master, noiseBuf];
+  const off = new OfflineAudioContext(1, Math.ceil(44100 * 5.6), 44100);
+  wire(off);
+  playSample('freeze', 0.01, FREEZE_FILE);
+  const buf = await off.startRendering();
+  [ac, master, noiseBuf] = live;
+  const d = buf.getChannelData(0);
+  let peak = 0, sum = 0;
+  const sec = new Array(6).fill(0);
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += v * v; sec[Math.floor(i / 44100)] += v * v; }
+  return { peak: +peak.toFixed(3), rmsDb: +(10 * Math.log10(sum / d.length)).toFixed(1),
+    perSecondDb: sec.map((x) => +(10 * Math.log10(x / 44100 + 1e-12)).toFixed(1)) };
+}
+
+/** Wait for the recordings (measurement only). */
+export async function samplesReady() { if (ctx()) await decoding; return Object.keys(samples); }
 
 /** Offline render of the freeze, for checking its level and length. */
 export async function measureFreeze(tl, events, raw = false) {
@@ -367,7 +450,10 @@ function run(theme, t, s, full) {
   trim.connect(master);
   const bus = master;
   master = trim;                       // everything this sound builds goes through its trim
-  try { (SFX[theme] || SFX.gold)(t, s, full); } finally { master = bus; }
+  try {
+    if (theme === 'frost' && samples.frost) playSample('frost', t, FROST_FILE * s, trim);
+    else (SFX[theme] || SFX.gold)(t, s, full);
+  } finally { master = bus; }
 }
 
 /**
