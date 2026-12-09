@@ -5,5 +5,5 @@
    Settings footer shows it, and boot.js compares it with what is deployed to
    reload a stale copy when the app comes back to the foreground.
    ========================================================================== */
-export const BUILD = 'ascent-v50';
+export const BUILD = 'ascent-v51';
 export const BUILD_NUMBER = Number(BUILD.split('-v')[1]);

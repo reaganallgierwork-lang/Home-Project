@@ -69,3 +69,11 @@ function hasLiveWorkout() {
     return (s.sessions || []).some((x) => !x.finishedAt && new Date(x.startedAt || 0).getTime() > recent);
   } catch { return false; }
 }
+
+/* The screens with painted title art keep their title bar see-through until
+   the page scrolls (app.css "SCREEN ART"). */
+{
+  const mark = () => document.documentElement.classList.toggle('scrolled', scrollY > 24);
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+}

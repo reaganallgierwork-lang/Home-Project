@@ -1686,3 +1686,40 @@ body {
   position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 74;
   pointer-events: none; display: none;
 }
+
+/* ============================================================================
+   SCREEN ART — a painted band behind the title of the screens that have no
+   hero of their own (Home has the citadel, Conquest the summit). It scrolls
+   away with the page; the title bar turns solid once you scroll (html.scrolled,
+   set in boot.js) so content never reads through it.
+   ========================================================================== */
+#screen-train   { --art: url('assets/brand/art-horde.jpg');  --art-y: 22%; }
+#screen-streaks { --art: url('assets/brand/art-vow.jpg');    --art-y: 30%; }
+#screen-body    { --art: url('assets/brand/art-vessel.jpg'); --art-y: 14%; }
+#screen-history { --art: url('assets/brand/art-keep.jpg');   --art-y: 30%; }
+#screen-analyze { --art: url('assets/brand/art-skull.jpg');  --art-y: 18%; }
+#screen-train, #screen-streaks, #screen-body, #screen-history, #screen-analyze {
+  position: relative; isolation: isolate;
+}
+:is(#screen-train, #screen-streaks, #screen-body, #screen-history, #screen-analyze)::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; left: calc(var(--pad) * -1); right: calc(var(--pad) * -1);
+  height: calc(env(safe-area-inset-top) + 210px);
+  background:
+    linear-gradient(180deg, rgba(10,8,7,.55) 0%, rgba(10,8,7,.12) 40%, rgba(10,8,7,.35) 75%),
+    var(--art) center var(--art-y) / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
+}
+/* room for the art between the title and the first card (a sticky bar's
+   margin only exists in the flow, so it disappears once the bar sticks) */
+:is(#screen-train, #screen-streaks, #screen-body, #screen-history, #screen-analyze) > .topbar {
+  margin-bottom: 92px;
+  transition: background-color .2s ease;
+}
+html:not(.scrolled) :is(#screen-train, #screen-streaks, #screen-body, #screen-history, #screen-analyze) > .topbar {
+  background: transparent;
+}
+:is(#screen-train, #screen-streaks, #screen-body, #screen-history, #screen-analyze) > .topbar .sub {
+  color: var(--parch); text-shadow: 0 1px 4px rgba(0,0,0,.95);
+}

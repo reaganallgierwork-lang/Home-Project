@@ -96,7 +96,12 @@ declared and the app stays dark whatever the phone asks for.
   from one supplied painting: the burning castle under a red eclipse sits
   behind the Home score ring, and the armored warrior standing on slain
   demons is the backdrop of the progression map — the summit you climb
-  toward.
+  toward. A second set of five paintings sits behind the titles
+  of the other screens (`assets/brand/art-*.jpg`): the demon horde on
+  Arena, the lone warrior facing the burning sky on Blood Oaths, the
+  armored warrior on Vessel, the cathedral-keep on Chronicle and the giant
+  skull over the ruins on Intel. The art scrolls away with the page and
+  the title bar turns solid once you scroll.
 
 To recolour the whole app, change the variables at the top of `app.css`. The
 chart mark colour is validated for contrast against the card surface — if you
