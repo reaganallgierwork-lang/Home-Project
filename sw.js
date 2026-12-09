@@ -10,7 +10,7 @@
    every phone to throw away the old copy and pull the new one.
    ========================================================================== */
 
-const CACHE = 'ascent-v49';
+const CACHE = 'ascent-v50';
 
 const FILES = [
   './',
@@ -66,6 +66,7 @@ const FILES = [
   './assets/brand/badge-skullcrown.webp',
   './assets/brand/badge-snowflake.webp',
   './assets/brand/bg-citadel.jpg',
+  './assets/brand/bg-summit.jpg',
   './assets/brand/logo-emblem.webp',
   './assets/brand/logo-wordmark.webp',
   './assets/brand/mark-cross.webp',

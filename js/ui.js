@@ -873,7 +873,7 @@ function renderProgress(state) {
   }).join('');
   const nextTier = m.next ? m.tiers[m.next.index] : null;
   const climb = `
-    <div class="climb" style="--art:url('${brandSrc('bg-citadel', 'jpg')}')">
+    <div class="climb" style="--art:url('${brandSrc('bg-summit', 'jpg')}')">
       <div class="climb-title"><span>Greater</span><span>than yesterday</span></div>
       <svg class="climb-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <line class="beam ${summit ? 'lit' : ''}" x1="${peak.x}" y1="${peak.y}" x2="${peak.x}" y2="0"/>

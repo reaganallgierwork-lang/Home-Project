@@ -92,9 +92,11 @@ declared and the app stays dark whatever the phone asks for.
   ["Ice - Lake fractures"](https://freesound.org/s/737896/) by Vrymaa, and
   ["Ice organic crack creak - Frozen vegetable"](https://freesound.org/s/522884/)
   by Nakhas.
-- The board's armored figure and its "Doomslayer" badge label were left out
-  on purpose: they read as a specific game's character, and this site is
-  public.
+- The key art (`assets/brand/bg-citadel.jpg` and `bg-summit.jpg`) is cut
+  from one supplied painting: the burning castle under a red eclipse sits
+  behind the Home score ring, and the armored warrior standing on slain
+  demons is the backdrop of the progression map — the summit you climb
+  toward.
 
 To recolour the whole app, change the variables at the top of `app.css`. The
 chart mark colour is validated for contrast against the card surface — if you
