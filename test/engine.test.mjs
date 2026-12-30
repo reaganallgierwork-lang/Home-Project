@@ -244,5 +244,21 @@ console.log('\n10. New habits never create retroactive misses');
   ok('the new habit has no phantom lapse', r.habitStats.n.current === 4);
 }
 
+/* ------------------------------------------------------------------ */
+console.log('\n11. A comeback day can score past the daily pot');
+{
+  const habits = [{ id: 'a', weight: 20 }, { id: 'b', weight: 20 }];
+  const log = {};
+  for (let i = 1; i <= 6; i++) log[D(i)] = i === 5 ? { b: 1 } : { a: 1, b: 1 };   // 'a' missed on day 5 only
+  const r = compute(makeState(habits, log), D(6));
+  const d = r.byDay[D(6)];
+  ok('the day itself still earns the full pot', near(d.earned, 100));
+  ok('half of yesterday\'s missed 50 comes back on top', near(d.reclaimed, 25), d.reclaimed);
+  ok('the day\'s total goes past 100 (125), not capped', near(d.total, 125) && d.total > d.pot, d.total);
+  const m = r.months['2026-03'];
+  const sum = [1, 2, 3, 4, 5, 6].reduce((s, i) => s + r.byDay[D(i)].total, 0);
+  ok('the month counts the full 125', near(m.total, sum) && near(sum, 5 * 100 + 50 + 25), m.total);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

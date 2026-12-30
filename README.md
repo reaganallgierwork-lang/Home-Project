@@ -265,8 +265,12 @@ Two different things happen depending on how long you were off:
 
 - **Back on it the very next day** → you reclaim **half the points that habit
   lost** on the day you missed. Miss a 20-point habit, do it tomorrow, get 10
-  points back. This is shown separately as "reclaimed", on top of the day's
-  score.
+  points back. Reclaimed points sit **on top of** the day's 100, so a
+  comeback day can score more than 100: do everything today after missing
+  that 20-point habit yesterday and the day is worth 110. The Home score
+  shows the full total, with the reclaimed part as an ember arc that runs
+  on past the top of the ring, and the month's total and tiers count it
+  all.
 - **Off it two days or more** → no reclaim. Instead you get the escalating
   weight above, which keeps growing the longer you're away.
 

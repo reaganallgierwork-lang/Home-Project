@@ -237,6 +237,11 @@ function renderToday(state) {
 
   const pot = d.pot || state.settings.dailyTotal;
   const pct = pot ? Math.min(1, d.earned / pot) : 0;
+  /* Reclaimed points sit ON TOP of the day's pot, so a comeback day can
+     score past 100. The ring shows them as an ember arc running on from
+     where the day's own points end, wrapping past the top when the total
+     goes over. */
+  const reclaimPct = pot ? Math.min(1, (d.reclaimed || 0) / pot) : 0;
 
   const habitsById = Object.fromEntries(state.habits.map((h) => [h.id, h]));
 
@@ -287,9 +292,11 @@ function renderToday(state) {
           <circle class="track" cx="92" cy="92" r="${R_}" fill="none" stroke-width="11"/>
           <circle class="fill" cx="92" cy="92" r="${R_}" fill="none" stroke-width="11" stroke-linecap="round"
                   stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - pct)}" transform="rotate(-90 92 92)"/>
+          ${reclaimPct > 0.002 ? `<circle class="fill-reclaim" cx="92" cy="92" r="${R_}" fill="none" stroke-width="11" stroke-linecap="round"
+                  stroke-dasharray="${(circ * reclaimPct).toFixed(2)} ${circ}" transform="rotate(${(-90 + 360 * pct).toFixed(2)} 92 92)"/>` : ''}
         </svg>
         <div class="val">
-          <div class="lv"><span>Score</span><b>${round(d.earned)}</b></div>
+          <div class="lv"><span>Score</span><b>${round(d.total)}</b></div>
           <div class="rk">${esc(rank)}</div>
           <div class="of">of ${round(pot)}</div>
         </div>
@@ -1011,7 +1018,7 @@ function renderHistory(state) {
      bar heights mean the same thing every time you look. */
   const bars = weeks.map((w) => `
     <div class="col ${w.pct >= 0.85 ? 'good' : ''}">
-      <i style="height:${Math.max(3, w.pct * 100)}%" title="${round(w.total)} of ${round(w.max)}"></i>
+      <i style="height:${Math.max(3, Math.min(1, w.pct) * 100)}%" title="${round(w.total)} of ${round(w.max)}"></i>
       <small>${store.dayLabel(w.start, { month: 'numeric', day: 'numeric' })}</small>
     </div>`).join('');
 

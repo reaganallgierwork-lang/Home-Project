@@ -1476,6 +1476,12 @@ body {
   stroke: url(#scoreGrad); transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);
   filter: drop-shadow(0 0 5px rgba(240,190,100,.65));
 }
+/* reclaimed points: an ember arc on top of the day's own, which can run
+   past the top of the ring when a comeback day goes over the pot */
+.cit-ring .fill-reclaim {
+  stroke: #FF7A3A;
+  filter: drop-shadow(0 0 6px rgba(255,110,40,.85));
+}
 .cit-ring .val {
   position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px;
 }
